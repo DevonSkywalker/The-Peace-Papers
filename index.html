@@ -420,6 +420,265 @@ The Peace Papers</a>
 </a>
 <figcaption style="margin: 10px 2px 0; font-size: 14px; line-height: 1.6; color: #9AA0B4"><strong>One figure at every scale (Interpretive).</strong> The smallest triangle is a person: feeling and understanding taken for one, the ego. Its circle is the norm the person lives inside, the superego. Each circle is the inner circle of the triangle around it, so the person sits within the family, the family within the community, then the nation and the species, whose circle is unity, the circle humanity sits in and does not become. Beyond the last circle is π, consciousness seen whole. The point at the centre is consciousness, the same at every scale. A picture, not evidence. <span style="color: #6F7690">The paper's Figure S16; tap to open it full size.</span></figcaption>
 </figure>
+<figure class="card-live" style="margin: 18px 0 0; max-width: 560px">
+<div id="ps">
+<p style="margin: 0 0 8px; font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #8A90A6">Interactive · drag to turn</p>
+<div style="position: relative; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255,255,255,0.10); background: #0A0D16">
+<canvas id="ps-c" tabindex="0" role="img" style="display: block; width: 100%; aspect-ratio: 1 / 1; touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent" aria-label="A pyramid inside a wire sphere, turning slowly. Its base has four corners on a coloured disc, named reactive, appetitive, responsive and generative, and each side of the base dips at its middle. Its top, I2, touches the top of the sphere, and a white point with a soft glow, I3, sits at the centre of the sphere. Drag sideways to turn it all the way round; the arrow keys turn and tilt it."></canvas>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px">
+<button type="button" id="ps-spin" aria-pressed="true" style="font: 500 14px Inter, sans-serif; color: #F4F5FA; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16); border-radius: 999px; height: 36px; padding: 0 14px; cursor: pointer">Pause</button>
+<button type="button" id="ps-side" style="font: 500 14px Inter, sans-serif; color: #F4F5FA; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16); border-radius: 999px; height: 36px; padding: 0 14px; cursor: pointer">From the side</button>
+<button type="button" id="ps-top" style="font: 500 14px Inter, sans-serif; color: #F4F5FA; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.16); border-radius: 999px; height: 36px; padding: 0 14px; cursor: pointer">From above</button>
+</div>
+<p id="ps-say" aria-live="polite" style="margin: 12px 2px 0; min-height: 6.2em; font-size: 14.5px; line-height: 1.55; color: #E8EAF2">Drag to turn it. Tap a point to read what it stands for.</p>
+</div>
+<figcaption style="margin: 6px 2px 0; font-size: 14px; line-height: 1.6; color: #9AA0B4"><strong>The pyramid of the four forms (Interpretive).</strong> Spun about its axis, the triangle of paper I's Figure 1 becomes a cone in a sphere (the paper's Figure S14), and its base becomes paper II's felt disc: the kind of feeling round it, red on the self-directed half and violet on the other-directed, calm neutral at the middle and stronger outward. Here the two forms of each pole are the corners of the base, so the cone becomes a pyramid: reactive (hot) and appetitive (cold) for I1−, the self-directed pole; responsive (hot) and generative (cold) for I1+, the other-directed pole. Each side dips at its middle: feeling is strongest in the four forms and less strong where two of them meet. The top is I2, understanding. The sphere is π, consciousness seen whole. At the centre is I3, the witness's eye, drawn there because that is where it is seen from: one dimension further in, and not one of the states. This pyramid is not the one in paper II's figure, whose tip is I3. An image, not evidence.</figcaption>
+</figure>
+<script>
+(function () {
+  var cv = document.getElementById('ps-c'); if (!cv) return;
+  var ctx = cv.getContext('2d'), say = document.getElementById('ps-say'), TAU = Math.PI * 2;
+  var BG = '#0A0D16';
+
+  // ---- the shape (sphere radius 1), as in the Unifying Paper's cone in its sphere: the disc half a radius below the
+  // centre, its rim on the sphere, so that from the side the cone is Figure 1's triangle in its circle
+  var RHO = Math.sqrt(3) / 2, YB = -0.5, HALF = RHO / Math.SQRT2, DIP = 0.20, MID = HALF * (1 - DIP);
+  var APEX = [0, 1, 0], CENTRE = [0, 0, 0], NEUTRAL = [0, YB, 0];
+  // x: self-directed (I1−) at −x, other-directed (I1+) at +x; z: hot at −z (the back), cold at +z (the front)
+  var P = {
+    i2: { p: APEX, label: 'I2', say: "I2, the top: understanding. It stays a single point, since understanding has no spectrum to sweep." },
+    i3: { p: CENTRE, label: 'I3', say: "I3, the centre: the witness's eye, drawn here because it is seen from here. One dimension further in, not one of the states." },
+    neutral: { p: NEUTRAL, label: '', say: "The middle of the felt disc: calm neutral. Feeling grows stronger outward from here." },
+    reactive: { p: [-HALF, YB, -HALF], label: 'reactive', corner: true, say: "Reactive: the hot form of I1−, the self-directed pole. Fear, hurt and anger." },
+    appetitive: { p: [-HALF, YB, HALF], label: 'appetitive', corner: true, say: "Appetitive: the cold form of I1−, the self-directed pole. Appetite." },
+    responsive: { p: [HALF, YB, -HALF], label: 'responsive', corner: true, say: "Responsive: the hot form of I1+, the other-directed pole. Answering another." },
+    generative: { p: [HALF, YB, HALF], label: 'generative', corner: true, say: "Generative: the cold form of I1+, the other-directed pole. Wanting another's good unasked." },
+    self: { p: [-MID, YB, 0], rim: [-RHO, YB, 0], label: 'I1−', colour: '#ff4a3d', say: "I1−, the self-directed pole, where its two forms meet. The side dips: the pole is felt most strongly as one of its forms." },
+    hot: { p: [0, YB, -MID], rim: [0, YB, -RHO], label: 'hot', colour: '#c9cedb', say: "The hot side of the disc, where the reactive and responsive forms meet. The side dips here too." },
+    other: { p: [MID, YB, 0], rim: [RHO, YB, 0], label: 'I1+', colour: '#b07cff', say: "I1+, the other-directed pole, where its two forms meet. The side dips: the pole is felt most strongly as one of its forms." },
+    cold: { p: [0, YB, MID], rim: [0, YB, RHO], label: 'cold', colour: '#c9cedb', say: "The cold side of the disc, where the appetitive and generative forms meet. The side dips here too." }
+  };
+  var OUTLINE = ['reactive', 'hot', 'responsive', 'other', 'generative', 'cold', 'appetitive', 'self'];
+  var HINT = 'Drag to turn it. Tap a point to read what it stands for.';
+
+  // ---- the felt disc's colours: its rim every 15 degrees (0 = I1+, 90 = the back, hot; 180 = I1−; 270 = the front, cold),
+  // sampled from the Unifying Paper's Supplementary Figure S14; dark and neutral towards the middle
+  var RIM = ['#5a02b7', '#5b0dc0', '#4b2cc7', '#2f5dce', '#019bcb', '#37cbbb', '#7ee3a8', '#abcc7a', '#d89955', '#d15c32', '#c72b1a', '#c10b08',
+             '#b50202', '#a40a04', '#9d2011', '#8f4121', '#866035', '#65784a', '#458c61', '#1f786f', '#03607f', '#1f408c', '#39219e', '#4f09a7'];
+  var DARK = [20, 22, 32], rimRgb = [];
+  for (var i = 0; i < 24; i++) rimRgb.push([parseInt(RIM[i].substr(1, 2), 16), parseInt(RIM[i].substr(3, 2), 16), parseInt(RIM[i].substr(5, 2), 16)]);
+  function discColour(x, z, gain) {
+    var a = ((Math.atan2(-z, x) * 360 / TAU) % 360 + 360) % 360 / 15, k = Math.floor(a) % 24, f = a - Math.floor(a);
+    var c0 = rimRgb[k], c1 = rimRgb[(k + 1) % 24], t = Math.pow(Math.min(1, Math.sqrt(x * x + z * z) / RHO), 0.75), out = [];
+    for (var j = 0; j < 3; j++) out.push(Math.min(255, DARK[j] + (Math.min(255, (gain || 1.06) * (c0[j] + (c1[j] - c0[j]) * f)) - DARK[j]) * t));
+    return out;
+  }
+  function css(c, g, a) { return 'rgba(' + Math.round(Math.min(255, c[0] * g)) + ',' + Math.round(Math.min(255, c[1] * g)) + ',' + Math.round(Math.min(255, c[2] * g)) + ',' + a + ')'; }
+
+  // the disc as a small picture, laid onto the page by the view each frame
+  var TN = 256, tex = document.createElement('canvas'); tex.width = tex.height = TN;
+  (function () {
+    var g = tex.getContext('2d'), im = g.createImageData(TN, TN), d = im.data, k = 2 * RHO / TN;
+    for (var v = 0; v < TN; v++) for (var u = 0; u < TN; u++) {
+      var x = -RHO + (u + 0.5) * k, z = -RHO + (v + 0.5) * k, r = Math.sqrt(x * x + z * z), o = (v * TN + u) * 4;
+      if (r > RHO) continue;
+      var c = discColour(x, z); d[o] = c[0]; d[o + 1] = c[1]; d[o + 2] = c[2]; d[o + 3] = r < RHO - 1.5 * k ? 255 : 255 * Math.max(0, (RHO - r) / (1.5 * k));
+    }
+    g.putImageData(im, 0, 0);
+  })();
+  // the glow of the point at the centre
+  var glow = (function () { var c = document.createElement('canvas'); c.width = c.height = 128; var g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.1, 'rgba(255,255,255,0.8)'); gr.addColorStop(0.28, 'rgba(232,230,255,0.26)'); gr.addColorStop(0.6, 'rgba(210,205,255,0.07)'); gr.addColorStop(1, 'rgba(200,200,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return c; })();
+
+  // the eight facets of the pyramid (each side is folded at its middle), with outward normals and their coloured lines
+  var FANS = 9, facets = [];
+  for (i = 0; i < 8; i++) {
+    var a = P[OUTLINE[i]].p, b = P[OUTLINE[(i + 1) % 8]].p;
+    var ux = a[0], uy = a[1] - 1, uz = a[2], vx = b[0], vy = b[1] - 1, vz = b[2];
+    var n = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+    if (n[0] * (a[0] + b[0]) + n[2] * (a[2] + b[2]) < 0) n = [-n[0], -n[1], -n[2]];
+    var lines = [];
+    for (var j = 1; j < FANS; j++) { var t = j / FANS, q = [a[0] + (b[0] - a[0]) * t, YB, a[2] + (b[2] - a[2]) * t]; lines.push({ q: q, c: discColour(q[0], q[2]) }); }
+    facets.push({ a: a, b: b, n: n, lines: lines });
+  }
+  // the wire of the sphere: five circles of latitude and six great circles through the top
+  var wires = [], SEG = 72;
+  function ring(f) { var pts = []; for (var s = 0; s <= SEG; s++) pts.push(f(TAU * s / SEG)); wires.push(pts); }
+  [-60, -30, 0, 30, 60].forEach(function (lat) { var y = Math.sin(lat * TAU / 360), r = Math.cos(lat * TAU / 360); ring(function (t) { return [r * Math.cos(t), y, r * Math.sin(t)]; }); });
+  for (i = 0; i < 6; i++) (function (az) { ring(function (t) { return [Math.cos(t) * Math.cos(az), Math.sin(t), Math.cos(t) * Math.sin(az)]; }); })(TAU * i / 12);
+
+  // ---- the view
+  var W = 0, H = 0, dpr = 1, CX = 0, CY = 0, R = 1, yaw = 0.49, pitch = 0.35, cy = 1, sy = 0, cp = 1, sp = 0;
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var spin = !reduce, vyaw = 0, anim = null, dragging = false, running = false, visible = true, last = 0, picked = null, t0 = 0;
+  var panel = cv.parentNode, inCard = !!(cv.closest && cv.closest('article'));
+  function bleed() { var narrow = inCard && window.innerWidth <= 640;   // the card's padding is 28px
+    panel.style.margin = narrow ? '0 -28px' : ''; panel.style.borderRadius = narrow ? '0' : '12px'; panel.style.borderLeftWidth = panel.style.borderRightWidth = narrow ? '0' : '1px'; }
+  function resize() { bleed(); var sw = say.getBoundingClientRect().width; if (sw > 0) say.style.minHeight = (Math.ceil(900 / sw) * 1.55) + 'em';   // room for the longest line, so the caption below does not jump
+    var r = cv.getBoundingClientRect(); dpr = Math.min(window.devicePixelRatio || 1, 3); W = r.width; H = r.width; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  function rot(p) { var x1 = p[0] * cy + p[2] * sy, z1 = -p[0] * sy + p[2] * cy; return [x1, p[1] * cp - z1 * sp, p[1] * sp + z1 * cp]; }
+  function proj(p) { var r = rot(p); return [CX + R * r[0], CY - R * r[1], r[2]]; }
+  function line(a, b) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+  function dot(s, r, fill, ringW) { ctx.beginPath(); ctx.arc(s[0], s[1], r, 0, TAU); ctx.fillStyle = fill; ctx.fill(); if (ringW) { ctx.lineWidth = ringW; ctx.strokeStyle = '#fff'; ctx.stroke(); } }
+
+  function wire(front, alpha) {
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,' + alpha + ')'; ctx.beginPath();
+    for (var w = 0; w < wires.length; w++) { var pts = wires[w], on = false;
+      for (var s = 0; s < pts.length; s++) { var q = proj(pts[s]); if ((q[2] >= 0) === front) { if (on) ctx.lineTo(q[0], q[1]); else { ctx.moveTo(q[0], q[1]); on = true; } } else on = false; } }
+    ctx.stroke();
+  }
+  function disc(alpha, clip) {
+    if (sp < 0.03) return;
+    ctx.save();
+    if (clip) { ctx.beginPath(); for (var k = 0; k < clip.length; k++) { if (k) ctx.lineTo(clip[k][0], clip[k][1]); else ctx.moveTo(clip[k][0], clip[k][1]); } ctx.closePath(); ctx.clip(); }
+    var s = 2 * RHO / TN, o = proj([-RHO, YB, -RHO]);
+    ctx.globalAlpha = alpha; ctx.transform(R * cy * s, -R * sp * sy * s, R * sy * s, R * sp * cy * s, o[0], o[1]); ctx.drawImage(tex, 0, 0);
+    ctx.restore();
+  }
+  function fan(f, front, apex) {
+    var A = proj(f.a), B = proj(f.b);
+    ctx.beginPath(); ctx.moveTo(apex[0], apex[1]); ctx.lineTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.closePath();
+    ctx.fillStyle = 'rgba(196,201,222,' + (front ? 0.075 : 0.03) + ')'; ctx.fill();
+    ctx.lineWidth = 1;
+    for (var k = 0; k < f.lines.length; k++) { ctx.strokeStyle = css(f.lines[k].c, 1.2, front ? 0.62 : 0.24); line(proj(f.lines[k].q), apex); }
+  }
+  var boxes = [];
+  function label(text, s, dx, dy, gap, font, size, fill, alpha, must, pr) {
+    if (!text) return;
+    ctx.font = font; var w = ctx.measureText(text).width, h = size * 1.25, n = Math.sqrt(dx * dx + dy * dy) || 1; dx /= n; dy /= n;
+    var tries = [[dx, dy], [dx, dy + 1.1], [dx, dy - 1.1], [0, 1.5], [0, -1.5], [dx * 2.2, dy * 2.2]], best = null;
+    for (var k = 0; k < tries.length; k++) {
+      var ex = tries[k][0], ey = tries[k][1], x = s[0] + ex * gap - (ex < -0.3 ? w : ex > 0.3 ? 0 : w / 2), y = s[1] + ey * gap - h / 2 + (Math.abs(ex) <= 0.3 ? (ey > 0 ? h * 0.45 : -h * 0.45) : 0);
+      x = Math.max(4, Math.min(W - 4 - w, x)); y = Math.max(3, Math.min(H - 3 - h, y));
+      var hits = 0; for (var b = 0; b < boxes.length; b++) { var o = boxes[b]; if (x < o[0] + o[2] + 3 && x + w + 3 > o[0] && y < o[1] + o[3] + 1 && y + h + 1 > o[1]) hits++; }
+      if (pr) { var qx = Math.max(x, Math.min(x + w, s[0])) - s[0], qy = Math.max(y, Math.min(y + h, s[1])) - s[1]; if (qx * qx + qy * qy < (pr + 2) * (pr + 2)) hits += 2; }   // not over its own dot
+      if (!best || hits < best[0]) best = [hits, x, y];
+      if (!hits) break;
+    }
+    if (best[0] && !must) return;
+    boxes.push([best[1], best[2], w, h]);
+    ctx.globalAlpha = alpha; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(10,13,22,0.92)'; ctx.strokeText(text, best[1], best[2] + h / 2); ctx.fillStyle = fill; ctx.fillText(text, best[1], best[2] + h / 2); ctx.globalAlpha = 1;
+  }
+
+  var screen = {};   // where each named point is on the page, for taps
+  function render(ts) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = BG; ctx.fillRect(0, 0, W, H);
+    if (!(W > 0)) return;
+    cy = Math.cos(yaw); sy = Math.sin(yaw); cp = Math.cos(pitch); sp = Math.sin(pitch);
+    CX = W / 2; CY = H * 0.5; R = 0.385 * W; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    var k, f, name, s, big = W >= 430, fs = big ? 14 : 12.5;
+    var apex = proj(APEX), mid = proj(NEUTRAL), centre = proj(CENTRE), facing = [], outline = [];
+    for (k = 0; k < 8; k++) { facing.push(rot(facets[k].n)[2] > 0); outline.push(proj(P[OUTLINE[k]].p)); }
+    for (name in P) screen[name] = proj(P[name].p);
+
+    wire(false, 0.075);
+    // the felt disc, faint, with its rim; then the far faces
+    disc(0.30, null);
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.30)'; ctx.beginPath();
+    for (k = 0; k <= 96; k++) { s = proj([RHO * Math.cos(TAU * k / 96), YB, RHO * Math.sin(TAU * k / 96)]); if (k) ctx.lineTo(s[0], s[1]); else ctx.moveTo(s[0], s[1]); }
+    ctx.stroke();
+    for (k = 0; k < 8; k++) if (!facing[k]) fan(facets[k], false, apex);
+    // the base: the disc's own colours inside the four-cornered outline, and its edge
+    disc(1, outline);
+    ctx.setLineDash([1.5, 4]); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+    ['self', 'hot', 'other', 'cold'].forEach(function (m) { line(screen[m], proj(P[m].rim)); });
+    ctx.setLineDash([]);
+    for (k = 0; k < 8; k++) { var a = facets[k].a, b = facets[k].b, A = outline[k], B = outline[(k + 1) % 8], g = ctx.createLinearGradient(A[0], A[1], B[0], B[1]);
+      for (var j = 0; j <= 4; j++) g.addColorStop(j / 4, css(discColour(a[0] + (b[0] - a[0]) * j / 4, a[2] + (b[2] - a[2]) * j / 4), 1.3, 1));
+      ctx.strokeStyle = g; ctx.lineWidth = big ? 3 : 2.4; line(A, B); }
+    // the axis, the middle of the disc, and the point at the centre
+    ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.7)'; line(apex, mid); ctx.setLineDash([]);
+    dot(mid, 3, BG, 1.1);
+    for (k = 0; k < 8; k++) if (facing[k]) fan(facets[k], true, apex);
+    var breath = running && !reduce ? 0.5 + 0.5 * Math.sin((ts - t0) / 1000 * TAU / 7) : 0.5, gs = R * (0.54 + 0.05 * breath);
+    ctx.globalCompositeOperation = 'lighter'; ctx.drawImage(glow, centre[0] - gs / 2, centre[1] - gs / 2, gs, gs); ctx.globalCompositeOperation = 'source-over';
+    dot(centre, big ? 3.4 : 2.9, '#fff', 0);
+    // the four corner edges and the four folds
+    for (k = 0; k < 8; k++) { name = OUTLINE[k]; var near = facing[k] || facing[(k + 7) % 8], c = discColour(P[name].p[0], P[name].p[2]);
+      if (P[name].corner) { ctx.lineWidth = big ? 2.4 : 2; ctx.strokeStyle = css(c, 1.22, near ? 1 : 0.5); } else { ctx.lineWidth = 1.2; ctx.strokeStyle = css(c, 1.22, near ? 0.85 : 0.4); }
+      line(outline[k], apex); }
+    for (k = 0; k < 8; k++) { name = OUTLINE[k]; c = discColour(P[name].p[0], P[name].p[2]);
+      if (P[name].corner) dot(outline[k], big ? 6 : 5.2, css(c, 1.12, 1), 1.7); else dot(outline[k], 2.8, css(c, 1.12, 1), 1); }
+    dot(apex, big ? 6 : 5.2, '#8890a3', 1.4);
+    if (picked && screen[picked]) { s = screen[picked]; ctx.beginPath(); ctx.arc(s[0], s[1], picked === 'i3' ? 13 : 10.5, 0, TAU); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(201,184,255,0.95)'; ctx.stroke(); }
+    wire(true, 0.15);
+    ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(255,255,255,0.32)'; ctx.beginPath(); ctx.arc(CX, CY, R, 0, TAU); ctx.stroke();
+
+    // the words: the top and the centre first, then the corners from the nearest back, then the sides
+    boxes = [];
+    var bold = '700 ' + (fs + 1.5) + 'px Inter, system-ui, sans-serif', semi = '600 ' + fs + 'px Inter, system-ui, sans-serif', plain = '400 ' + (fs - 1) + 'px Inter, system-ui, sans-serif';
+    label('I2', apex, 0, -1, 10, bold, fs + 1.5, '#ffffff', 1, true, 6);
+    label('I3', centre, 0, -1, gs * 0.2 + 4, bold, fs + 1.5, '#e3ecf3', 1, true, 4);
+    var corners = ['reactive', 'appetitive', 'responsive', 'generative'].sort(function (m, n) { return screen[n][2] - screen[m][2]; });
+    corners.forEach(function (m) { var q = screen[m]; label(P[m].label, q, q[0] - mid[0], (q[1] - mid[1]) || 0.001, 11, semi, fs, '#f5f8ff', 0.62 + 0.38 * (q[2] + 1) / 2, true, 6.5); });
+    var apart = function (m, n) { var q1 = proj(P[m].rim), q2 = proj(P[n].rim); return Math.sqrt((q1[0] - q2[0]) * (q1[0] - q2[0]) + (q1[1] - q2[1]) * (q1[1] - q2[1])) > 34; };
+    var showPoles = apart('self', 'other'), showHeat = apart('hot', 'cold');
+    ['self', 'other', 'hot', 'cold'].forEach(function (m) { var q = proj(P[m].rim), poleName = m === 'self' || m === 'other';
+      if (poleName ? !showPoles : !showHeat) return;
+      label(P[m].label, q, q[0] - mid[0], (q[1] - mid[1]) || 0.001, 7, poleName ? semi : plain, poleName ? fs : fs - 1, P[m].colour, poleName ? 1 : 0.85, false); });
+  }
+
+  // ---- moving
+  function setSpin(v) { spin = v; btn.setAttribute('aria-pressed', v ? 'true' : 'false'); btn.textContent = v ? 'Pause' : 'Turn'; if (v) kick(); }
+  function ease(u) { return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; }
+  function go(toYaw, toPitch) {
+    var turns = Math.round((yaw - toYaw) / TAU); toYaw += turns * TAU;
+    if (reduce) { yaw = toYaw; pitch = toPitch; anim = null; } else anim = { y0: yaw, p0: pitch, y1: toYaw, p1: toPitch, t: 0 };
+    vyaw = 0; kick();
+  }
+  function frame(ts) {
+    if (!t0) t0 = ts; var dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts;
+    if (anim) { anim.t = Math.min(1, anim.t + dt / 0.55); var e = ease(anim.t); yaw = anim.y0 + (anim.y1 - anim.y0) * e; pitch = anim.p0 + (anim.p1 - anim.p0) * e; if (anim.t >= 1) anim = null; }
+    else if (!dragging) { if (spin) yaw += 0.26 * dt; if (Math.abs(vyaw) > 0.02) { yaw += vyaw * dt; vyaw *= Math.exp(-dt / 0.45); } else vyaw = 0; }
+    render(ts);
+    if (visible && (spin || anim || dragging || Math.abs(vyaw) > 0.02)) requestAnimationFrame(frame); else running = false;
+  }
+  function kick() { if (running || !visible) return; running = true; last = 0; requestAnimationFrame(frame); }
+
+  var btn = document.getElementById('ps-spin');
+  btn.setAttribute('aria-pressed', spin ? 'true' : 'false'); btn.textContent = spin ? 'Pause' : 'Turn';   // still, where the reader has asked for less motion
+  btn.addEventListener('click', function () { if (!spin && pitch > 1.2) go(yaw, 0.35); setSpin(!spin); });
+  document.getElementById('ps-side').addEventListener('click', function () { setSpin(false); go(0, 0); });
+  document.getElementById('ps-top').addEventListener('click', function () { setSpin(false); go(0, Math.PI / 2); });
+
+  var ptr = null;
+  function pos(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  cv.addEventListener('pointerdown', function (e) {
+    if (ptr) return; try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    var p = pos(e); ptr = { id: e.pointerId, x: p.x, y: p.y, x0: p.x, y0: p.y, t: performance.now(), moved: 0, yaw: yaw, pitch: pitch, spin: spin }; dragging = true; anim = null; vyaw = 0; cv.style.cursor = 'grabbing'; kick();
+  });
+  cv.addEventListener('pointermove', function (e) {
+    if (!ptr || e.pointerId !== ptr.id) return; var p = pos(e), dx = p.x - ptr.x, dy = p.y - ptr.y, k = 4.2 / Math.max(W, 1);
+    ptr.moved += Math.abs(dx) + Math.abs(dy);
+    if (ptr.moved > 6) { if (spin) setSpin(false); yaw += dx * k; pitch = Math.max(0, Math.min(Math.PI / 2, pitch + dy * k * 0.8)); var now = performance.now(); vyaw = dx * k / Math.max(0.008, (now - (ptr.tm || ptr.t)) / 1000); ptr.tm = now; }
+    ptr.x = p.x; ptr.y = p.y;
+  });
+  function up(e) {
+    if (!ptr || e.pointerId !== ptr.id) return; var tap = ptr.moved <= 6 && performance.now() - ptr.t < 500 && e.type === 'pointerup', p = { x: ptr.x0, y: ptr.y0 };
+    if (e.type === 'pointercancel') { yaw = ptr.yaw; pitch = ptr.pitch; vyaw = 0; if (ptr.spin && !spin) setSpin(true); }   // the page scrolled: nothing changes
+    if (performance.now() - (ptr.tm || 0) > 90) vyaw = 0; vyaw = Math.max(-5, Math.min(5, vyaw));
+    ptr = null; dragging = false; cv.style.cursor = 'grab';
+    if (tap) { var best = null, bd = 26 * 26; for (var name in screen) { var s = screen[name], d = (s[0] - p.x) * (s[0] - p.x) + (s[1] - p.y) * (s[1] - p.y); if (d < bd) { bd = d; best = name; } }
+      picked = best; say.textContent = best ? P[best].say : HINT; }
+    kick();
+  }
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('keydown', function (e) {
+    var k = e.key, used = true;
+    if (k === 'ArrowLeft') yaw -= 0.17; else if (k === 'ArrowRight') yaw += 0.17; else if (k === 'ArrowUp') pitch = Math.min(Math.PI / 2, pitch + 0.1); else if (k === 'ArrowDown') pitch = Math.max(0, pitch - 0.1); else used = false;
+    if (used) { e.preventDefault(); anim = null; if (spin) setSpin(false); kick(); }
+  });
+  if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { es.forEach(function (x) { visible = x.isIntersecting; if (visible) kick(); }); }, { threshold: 0.05 }).observe(cv);
+  function redo() { resize(); if (!running) render(performance.now()); }
+  window.addEventListener('resize', redo);
+  if ('ResizeObserver' in window) new ResizeObserver(redo).observe(cv);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (!running) render(performance.now()); });
+  resize(); render(performance.now()); kick();
+})();
+</script>
 <details class="abs">
 <summary><span class="when-closed">Read the abstract</span><span class="when-open">Hide the abstract</span> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></summary>
 <div id="abs-UP" style="margin-top: 18px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,0.08); font-size: 15px; line-height: 1.7; color: #B7BDCC">
