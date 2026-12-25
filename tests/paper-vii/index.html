@@ -1,0 +1,96 @@
+<!doctype html><html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The two tests of paper VII · The Peace Papers</title>
+<meta name="description" content="The plans, programs and results of the two tests reported in paper VII of the Peace Papers, with the steps to run them again.">
+<link rel="icon" type="image/png" href="../../assets/favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Fraunces:600%7CIBM+Plex+Sans:400,600%7CJetBrains+Mono:400&amp;display=swap">
+<style>
+:root{--bg:#0b0f1a;--panel:#11151f;--fg:#f2f2f2;--soft:#c3c8d6;--dim:#8a90a6;--line:rgba(255,255,255,0.10);--link:#9cc3ff;--display:"Fraunces",Georgia,serif;--body:"IBM Plex Sans",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--soft);font-family:var(--body);margin:0;padding:28px max(18px,env(safe-area-inset-left,0px)) 48px max(18px,env(safe-area-inset-right,0px));font-size:16px;line-height:1.6}
+main{max-width:700px;margin:0 auto}
+h1{font-family:var(--display);font-weight:600;color:var(--fg);font-size:clamp(28px,7vw,40px);line-height:1.1;margin:0 0 10px;letter-spacing:-0.01em;text-wrap:balance}
+h2{font-family:var(--display);font-weight:600;color:var(--fg);font-size:22px;line-height:1.2;margin:38px 0 10px}
+h3{color:var(--fg);font-size:15px;font-weight:600;margin:22px 0 6px}
+p{margin:0 0 12px}
+.lead{color:var(--fg);font-size:17px}
+.tag{color:var(--dim);font-size:13px;letter-spacing:0.04em;text-transform:uppercase;margin-bottom:8px}
+ul{margin:0 0 12px;padding-left:20px}
+li{margin:0 0 8px}
+a{color:var(--link);text-underline-offset:3px;overflow-wrap:anywhere}
+strong{color:var(--fg);font-weight:600}
+code,pre{font-family:var(--mono);font-size:13px}
+code{overflow-wrap:anywhere}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto;line-height:1.7;margin:0 0 12px;color:var(--fg)}
+.back{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid rgba(255,255,255,0.22);color:var(--fg);text-decoration:none;font-weight:600;font-size:14px;margin-top:26px}
+.foot{color:var(--dim);font-size:13px;margin-top:22px}
+</style></head><body>
+<main>
+<h1>The two tests of paper VII</h1>
+<p class="lead">Plans, programs and results, so that anyone can run them again.</p>
+<p>Paper VII, <em>Polycentric Unity</em>, states a hypothesis that can fail: offices that pass by term or recall are the target of coups less often than seats that are hereditary or were seized. It has been put to the published record of coup attempts twice, each time to a plan fixed before the result was read. Section 9 of the paper reports both tests. This page holds what is needed to check them.</p>
+
+<h2>What was found</h2>
+<p class="tag">Measured. An association, not a cause.</p>
+<ul>
+<li><strong>First test.</strong> 8,649 country-years in 168 countries, 1951 to 2018, 356 of them with a coup attempt. Seats taken by force were attacked more often than removable ones (odds ratio 2.68, 95% interval 1.51 to 4.74). Seats passed on by birth could not be told from removable ones (1.07, 0.52 to 2.20). The hypothesis held in part.</li>
+<li><strong>Second test.</strong> 8,040 country-years in 165 countries, 1951 to 2015, 350 with an attempt. At the same kind of office, a leader who had come to power against the rules faced attempts at 1.51 times the odds of one who had come in by them (1.09 to 2.09). Four of five checks fixed in advance kept the whole interval above 1. For successful coups alone it did not (1.22, 0.81 to 1.83).</li>
+</ul>
+<p>The second test used the same coups that its question came from, so it supports the answer and cannot settle it.</p>
+
+<h2>The files</h2>
+<h3>First test, 13 December 2026</h3>
+<ul>
+<li>The plan: <a href="first-test/plan.pdf">to read</a> (PDF), and <a href="first-test/plan.md">as fixed</a> (text; its SHA-256 begins <code>7ca38251</code>).</li>
+<li><a href="first-test/analysis.py">The program</a>, and <a href="first-test/analysis_before_official.py">the program as first run</a>. They differ in two places, which only read files: the separator of the coup list, and the spelling of one country’s name.</li>
+<li><a href="first-test/results_official_all.json">The results the paper reports</a>, and <a href="first-test/results.json">the first run’s results</a>, made on earlier copies of the data. The verdict was the same.</li>
+<li><a href="first-test/result-on-the-official-files.pdf">The result note</a> (PDF), which says how each data file was checked.</li>
+</ul>
+<h3>Second test, 13 December 2026</h3>
+<ul>
+<li>The plan: <a href="second-test/plan.pdf">to read</a> (PDF), and <a href="second-test/plan.md">as fixed</a> (text; its SHA-256 begins <code>33e74b27</code>).</li>
+<li><a href="second-test/analysis.py">The program</a> and <a href="second-test/results.json">its results</a>.</li>
+<li><a href="second-test/result.pdf">The result note</a> (PDF).</li>
+<li><a href="second-test/check_24dec_independent.py">A separately written check</a>, made on 24 December 2026: it reads the files again, rebuilds the table of counts and fits the model by another method.</li>
+</ul>
+<h3>For both</h3>
+<ul>
+<li><a href="convert_checked_files.py">The conversion program</a>, which turns two of the data files into the layout the programs read.</li>
+</ul>
+
+<h2>The data</h2>
+<p>The four datasets are public. They are not copied here, since one of them may not be redistributed. Each line names the file the tests used and gives the start of its SHA-256.</p>
+<ul>
+<li><strong>Coups and coup attempts.</strong> Powell and Thyne (2011), version 2026.08.29, from <a href="https://jonathanmpowell.com/coups">jonathanmpowell.com/coups</a>. File <code>pt_20260829.csv</code> (<code>1e8f933b22f4b9a7</code>).</li>
+<li><strong>How the chief executive comes to power, and the age of the regime.</strong> Polity5 Annual Time-Series, 1946 to 2018 (Marshall and Gurr 2020), from the Center for Systemic Peace, <a href="https://www.systemicpeace.org/inscrdata.html">systemicpeace.org/inscrdata.html</a>. File <code>p5v2018.xls</code> (<code>919c298ac1542012</code>; as converted to CSV, <code>f723b319a62adc40</code>).</li>
+<li><strong>GDP per person.</strong> Maddison Project Database 2023 (Bolt and van Zanden 2025), from the Groningen Growth and Development Centre, <a href="https://doi.org/10.34894/INZBF2">doi.org/10.34894/INZBF2</a>. File <code>mpd2023_web.xlsx</code> (<code>ecc5916ca12789b9</code>).</li>
+<li><strong>How each leader came to power and left it.</strong> Archigos 4.1 (Goemans, Gleditsch and Chiozza 2009), from <a href="https://www.rochester.edu/college/faculty/hgoemans/data.htm">rochester.edu/college/faculty/hgoemans/data.htm</a>. File <code>Archigos_4.1_stata14.dta</code> (<code>3e3b4092a7ac5a7e</code>). The project has since issued versions 4.2 and 5.0. The tests used 4.1, as their plans fixed.</li>
+</ul>
+<p>Only the coup list was downloaded from its own page. The other three are copies whose contents match copies kept independently by other researchers, and the first test’s result note says how each was checked. A fresh download can differ in its bytes and still hold the same values, so the surest check is to run the programs and compare the results.</p>
+
+<h2>Run it again</h2>
+<p>It needs Python 3 with numpy, pandas and openpyxl, and LibreOffice for the first step.</p>
+<pre>soffice --headless --convert-to csv p5v2018.xls
+python3 convert_checked_files.py mpd2023_web.xlsx mad.csv Archigos_4.1_stata14.dta arc.csv
+python3 first-test/analysis.py p5v2018.csv pt_20260829.csv arc.csv mad.csv first.json
+python3 second-test/analysis.py p5v2018.csv pt_20260829.csv Archigos_4.1_stata14.dta mad.csv second.json</pre>
+<p class="tag">Measured, 24 December 2026.</p>
+<p>Run in this way, from the four files in an empty folder, the three converted files came out byte for byte as before, every count was identical, and every estimate agreed with the stored results to at least eleven significant figures. The last digits of such numbers differ between machines.</p>
+<p>The separate check runs the same way, with the stored results as its last argument. It also needs scipy.</p>
+
+<h2>What the tests cannot show</h2>
+<ul>
+<li>The chief executive’s office stands in for the office each attempt targeted.</li>
+<li>Each result is an association, not a cause.</li>
+<li>The second test reads a settled rule from one transfer of power, how the present leader came in.</li>
+</ul>
+
+<h2>About the dates</h2>
+<p>Each plan was fixed before its result was read, and its checksum was recorded at the time in the author’s working notes. The plans were first made public here on 25 December 2026, after the results. So the order of plan and result rests on the author’s record, and not on a public registry.</p>
+
+<h2>How AI was used</h2>
+<p>The plans and the programs were written and run by an AI model (Claude, from Anthropic), each test at the author’s word. The notes are addressed to the author for that reason. Paper VII’s declarations say the same.</p>
+
+<a class="back" href="../../index.html#t-VII">Back to the papers</a>
+<p class="foot">Devon Summerhayes · The Peace Papers</p>
+</main>
+</body></html>
