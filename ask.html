@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask the papers · The Peace Papers</title>
+<meta name="description" content="Ask a question about The Peace Papers. An AI guide, Claude, answers only from the eight papers and shows the section each point comes from.">
+<meta name="author" content="Devon Summerhayes">
+<meta name="theme-color" content="#0A0D16">
+<link rel="canonical" href="https://thepeacepapers.one/ask.html">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="icon" type="image/svg+xml" href="assets/logo-dark-square.svg">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://thepeacepapers.one/ask.html">
+<meta property="og:title" content="Ask the papers">
+<meta property="og:description" content="Ask a question about The Peace Papers. An AI guide answers only from the eight papers and shows the section each point comes from.">
+<meta property="og:site_name" content="The Peace Papers">
+<meta property="og:locale" content="en_GB">
+<meta property="og:image" content="https://thepeacepapers.one/assets/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{ /* the website's own look. One column on a dark ground: a glowing figure, the question box, then answers, newest first */
+  --ground:#0A0D16; --raised:#11151F; --text:#F4F5FA; --soft:#C3C8D6; --muted:#8A90A6; --accent:#6A4CF0; --accent-soft:#C9B8FF;
+  --display:'Space Grotesk',Inter,system-ui,sans-serif; --body:Inter,system-ui,-apple-system,'Segoe UI',sans-serif; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  color-scheme:dark }
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--text);font:16px/1.6 var(--body)}
+a{color:var(--accent-soft)} a:hover{color:#E4DBFF}
+:focus-visible{outline:2px solid var(--accent-soft);outline-offset:3px;border-radius:6px}
+.wrap{max-width:680px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.brand{display:flex;align-items:center;gap:10px;min-height:44px;text-decoration:none;color:var(--text);font:600 18px var(--display);letter-spacing:.01em}
+.back{display:inline-flex;align-items:center;min-height:44px;color:var(--soft);text-decoration:none;font-size:14px}
+.back:hover{color:var(--text)}
+
+.hero{position:relative;text-align:center;margin:0 -20px;padding:36px 20px 6px}
+.hero::before{content:"";position:absolute;left:0;right:0;top:0;height:600px;background:radial-gradient(ellipse 50% 50% at 50% 46%,rgba(106,76,240,.46),rgba(106,76,240,.13) 58%,rgba(106,76,240,0) 100%);pointer-events:none}
+.hero>*{position:relative}
+.figure svg{display:block;width:min(58vw,236px);height:auto;margin:0 auto 24px;filter:drop-shadow(0 0 28px rgba(201,184,255,.3))}
+.eyebrow{margin:0 0 10px;font:500 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent-soft)}
+h1{margin:0 0 14px;font:700 clamp(40px,11.5vw,62px)/1.02 var(--display);letter-spacing:-.02em;text-wrap:balance}
+.lede{margin:0 auto;max-width:33em;color:var(--soft);font-size:17px;text-wrap:balance}
+.lede b{color:var(--text);font-weight:600}
+
+.ask{margin:26px 0 0;background:linear-gradient(180deg,#161B2A,var(--raised));border-radius:20px;padding:18px;box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.07)}
+.ask label{display:block;margin:0 0 8px;font:600 14px var(--display);letter-spacing:.02em;color:var(--soft)}
+.ask textarea{display:block;width:100%;min-height:92px;resize:vertical;background:#0C101B;color:var(--text);border:1px solid rgba(201,184,255,.24);border-radius:14px;padding:13px 14px;font:16px/1.5 var(--body)}
+.ask textarea::placeholder{color:var(--muted)}
+.ask textarea:focus{outline:none;border-color:var(--accent-soft);box-shadow:0 0 0 3px rgba(106,76,240,.36)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:12px}
+.btn{appearance:none;border:0;border-radius:999px;min-height:48px;padding:0 28px;font:600 16px var(--display);cursor:pointer;color:#fff;background:linear-gradient(180deg,#7C60FF,var(--accent));box-shadow:0 8px 22px rgba(106,76,240,.45)}
+.btn:disabled{opacity:.55;cursor:default;box-shadow:none}
+.btn.quiet{background:transparent;color:var(--soft);box-shadow:inset 0 0 0 1px rgba(255,255,255,.24)}
+.status{flex:1 1 180px;min-width:0;margin:0;color:var(--muted);font-size:13.5px;line-height:1.45}
+
+.thread{display:grid;gap:18px;margin:22px 0 0}
+.thread:empty{display:none}
+.turn{position:relative;overflow:hidden;scroll-margin-top:14px;background:var(--raised);border-radius:18px;padding:18px 18px 16px 22px}
+.turn::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,var(--accent-soft),var(--accent))}
+.turn h2{margin:0 0 10px;font:600 17px/1.35 var(--display);color:var(--accent-soft);text-wrap:balance;overflow-wrap:anywhere}
+.answer{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16.5px;line-height:1.65}
+.answer.waiting{color:var(--muted)}
+.cite{appearance:none;border:0;margin:0 1px 0 3px;min-width:22px;height:22px;padding:0 6px;border-radius:7px;font:500 12px/22px var(--mono);color:#fff;background:var(--accent);cursor:pointer;vertical-align:2px}
+.note{margin:12px 0 0;color:var(--muted);font-size:14px}
+.from{margin:16px 0 0;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}
+.from>p{margin:0 0 8px;font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.src{margin-top:8px;border-radius:12px;background:#0C101B}
+.src summary{display:flex;gap:10px;align-items:flex-start;padding:11px 12px;cursor:pointer;list-style:none;color:var(--soft);font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}
+.src summary::-webkit-details-marker{display:none}
+.src[open] summary{color:var(--text)}
+.num{flex:none;min-width:22px;height:22px;border-radius:7px;font:500 12px/22px var(--mono);text-align:center;color:#fff;background:var(--accent)}
+.src-body{padding:0 12px 12px 44px}
+.passage{margin:0 0 10px;white-space:pre-line;overflow-wrap:anywhere;color:var(--soft);font-size:14.5px;line-height:1.6}
+
+.starters{margin:22px 0 0}
+.starters p{margin:0 0 10px;font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{appearance:none;border:0;border-radius:999px;min-height:40px;padding:8px 15px;font:500 14.5px var(--body);text-align:left;color:var(--accent-soft);background:rgba(106,76,240,.17);cursor:pointer}
+.chip:hover{background:rgba(106,76,240,.3)}
+.chip:disabled{opacity:.5;cursor:default}
+
+.foot{display:grid;gap:10px;margin:34px 0 0;padding:20px 0 44px;border-top:1px solid rgba(255,255,255,.06);color:var(--muted);font-size:14px}
+.foot p{margin:0;max-width:60ch}
+.foot strong{color:var(--soft);font-weight:600}
+</style>
+</head>
+<body>
+
+<header class="wrap"><div class="top">
+  <a class="brand" href="./"><svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="12" stroke="#AEB6C6" stroke-width="1.6"></circle><path d="M14 2 L24.39 20 L3.61 20 Z" stroke="#AEB6C6" stroke-width="1.6" stroke-linejoin="round"></path><circle cx="14" cy="14" r="2.6" fill="#FFFFFF"></circle></svg> The Peace Papers</a>
+  <a class="back" href="./#essays">The papers</a>
+</div></header>
+
+<main class="wrap">
+
+<section class="hero">
+  <div class="figure"><svg viewBox="0 0 400 400" role="img" aria-labelledby="ew-fig-title">
+<title id="ew-fig-title">Three equilateral triangles on a dark ground, each inside a circle through its corners, each pair half the size of the one around it and fainter, every smaller circle touching the sides of the triangle around it; at the centre, one small white point of light in a soft grey glow.</title>
+<defs><radialGradient id="ew-glow"><stop offset="0" stop-color="#C8CDDC" stop-opacity=".42"></stop><stop offset=".6" stop-color="#7E8496" stop-opacity=".28"></stop><stop offset="1" stop-color="#7E8496" stop-opacity="0"></stop></radialGradient></defs>
+<g class="ew-frames" fill="none" stroke="#AEB6C6" stroke-linejoin="round">
+<g stroke-width="3"><circle cx="200" cy="200" r="150" vector-effect="non-scaling-stroke"></circle><path d="M200 50 L329.9 275 L70.1 275 Z" vector-effect="non-scaling-stroke"></path></g>
+<g stroke-width="2.6" stroke-opacity=".62"><circle cx="200" cy="200" r="75" vector-effect="non-scaling-stroke"></circle><path d="M200 125 L264.95 237.5 L135.05 237.5 Z" vector-effect="non-scaling-stroke"></path></g>
+<g stroke-width="2.2" stroke-opacity=".4"><circle cx="200" cy="200" r="37.5" vector-effect="non-scaling-stroke"></circle><path d="M200 162.5 L232.48 218.75 L167.52 218.75 Z" vector-effect="non-scaling-stroke"></path></g>
+</g>
+<circle cx="200" cy="200" r="12.5" fill="url(#ew-glow)"></circle>
+<circle cx="200" cy="200" r="3.95" fill="#FFFFFF"></circle>
+</svg></div>
+  <p class="eyebrow">Eight papers · one question at a time</p>
+  <h1>Ask the papers</h1>
+  <p class="lede"><b>The guide is an AI, Claude.</b> It answers only from the eight papers, and shows the section each point comes from.</p>
+</section>
+
+<section aria-label="Ask a question">
+  <form class="ask" id="ask-form">
+    <label for="question">Your question</label>
+    <textarea id="question" name="question" maxlength="600" placeholder="For example: What is the witness?"></textarea>
+    <div class="row">
+      <button class="btn" id="ask" type="submit">Ask</button>
+      <button class="btn quiet" id="stop" type="button" hidden>Stop</button>
+      <p class="status" id="status" role="status"></p>
+    </div>
+  </form>
+  <noscript><p class="note">This page needs JavaScript to ask a question. The papers themselves are on <a href="./#essays">the home page</a>.</p></noscript>
+</section>
+
+<section class="thread" id="thread" aria-live="polite" aria-label="Answers"></section>
+
+<section aria-label="Questions to start with">
+  <div class="starters">
+    <p>Or start with one of these</p>
+    <div class="chips" id="chips"></div>
+  </div>
+</section>
+
+<footer class="foot">
+  <p><strong>The guide can be wrong.</strong> The papers are the source. Open the section it names and check.</p>
+  <p><strong>It is not a health service</strong> and gives no medical advice. If a life is at risk, call 999. For urgent mental health help in the UK, call 111 and choose the mental health option, or call Samaritans on 116 123.</p>
+  <p><strong>What happens to your question.</strong> It is sent to Anthropic, the company that makes Claude, to write the answer. Anthropic keeps it for 30 days for safety checks, then deletes it unless its safety systems flagged it or the law requires otherwise. This website keeps no questions and no answers. <a href="https://support.claude.com/articles/15425996-data-retention-practices-for-covered-models/">Anthropic's page on what it keeps</a></p>
+  <p><a href="./#essays">Read the papers</a></p>
+</footer>
+
+</main>
+
+<script type="module">
+/* The page asks the guide's server, which finds the passages, asks Claude and sends the answer back as it is written.
+   The server's code is in guide-server/ in the website's repository. Nothing typed here is kept by the page. */
+const API = "https://ask-the-papers.devon-summerhayes.workers.dev/api/ask";
+const HOME = "https://thepeacepapers.one/";
+const STARTERS = ["What is the witness?", "What are the two halves of peace?", "Is any of this proven?",
+  "What is the in-group paradox?", "Can AI be conscious?", "What is cyclic transplexism?"];
+const FOUND = " This is what the search found for your question.";
+const COPY = {
+  setup: "The guide is not connected just now." + FOUND,
+  paused: "The guide has answered all it can this month. It will be back next month." + FOUND,
+  busy: "The guide is busy. Try again in a minute." + FOUND,
+  minute: "That is a lot of questions in one minute. Wait a moment, then ask again.",
+  day: "You have reached today's number of questions. Come back tomorrow." + FOUND,
+  all: "The guide has answered all it can today. Come back tomorrow." + FOUND,
+  too_long: "That question is too long. Try a shorter one.",
+  origin: "The guide can only be asked from this website.",
+  unreachable: "The guide cannot be reached just now. Check your connection, then ask again.",
+  interrupted: "The answer was interrupted. What is shown is what had been written.",
+  problem: "Something went wrong. Ask again when you are ready." + FOUND
+};
+
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+let ctl = null;
+const turns = [];                              /* one per question: { q, a, p: the passages the server used, note } */
+
+function setStatus(text) { $("status").textContent = text; }
+function setBusy(on) {
+  $("ask").disabled = on; $("stop").hidden = !on;
+  for (const chip of $("chips").children) chip.disabled = on;
+}
+
+/* A passage sent by the server, checked before it is shown: plain text only, and a link only to this website. */
+function passages(list) {
+  if (!Array.isArray(list)) return [];
+  return list.slice(0, 12).filter(p => p && typeof p.where === "string" && typeof p.text === "string").map((p, k) => ({
+    n: k + 1, where: p.where, text: p.text, words: p.words === true, name: typeof p.name === "string" ? p.name : "",
+    link: typeof p.link === "string" && p.link.startsWith(HOME) ? p.link : ""
+  }));
+}
+
+/* The answer as text, with each [2] that names a passage it was given turned into a button. Nothing from the answer is treated as markup. */
+function showAnswer(box, turn) {
+  box.textContent = ""; const cited = [];
+  turn.a.split(/\[(\d{1,2}(?:\s*[,;]\s*\d{1,2})*)\]/).forEach((part, k) => {
+    if (k % 2 === 0) { if (part) box.append(part); return; }
+    const numbers = part.split(/\s*[,;]\s*/).map(Number);
+    if (!numbers.every(n => n >= 1 && n <= turn.p.length)) { box.append("[" + part + "]"); return; }
+    for (const n of numbers) {
+      if (!cited.includes(n)) cited.push(n);
+      const b = el("button", "cite", String(n)); b.type = "button"; b.setAttribute("aria-label", "Open source " + n);
+      b.addEventListener("click", () => {
+        const entry = box.closest(".turn").querySelector('details[data-n="' + n + '"]');
+        if (entry) { entry.open = true; entry.scrollIntoView({ block: "nearest" }); }
+      });
+      box.append(b);
+    }
+  });
+  return cited;
+}
+
+function sourceEntry(p) {
+  const d = el("details", "src"); d.dataset.n = String(p.n);
+  const s = el("summary"); s.append(el("span", "num", String(p.n)), el("span", null, p.where));
+  const body = el("div", "src-body"); body.append(el("p", "passage", p.text));
+  if (p.link) {
+    const a = el("a", null, p.words ? "Open the list of words" : "Open " + (p.name || "the paper") + " (PDF)");
+    a.href = p.link; if (!p.words) { a.target = "_blank"; a.rel = "noopener"; }
+    body.append(a);
+  }
+  d.append(s, body); return d;
+}
+
+function showSources(card, title, numbers, turn) {
+  const list = numbers.map(n => turn.p[n - 1]).filter(Boolean);
+  if (!list.length) return;
+  const from = el("div", "from"); from.append(el("p", null, title));
+  for (const p of list) from.append(sourceEntry(p));
+  card.append(from);
+}
+
+function drawCard(turn) {
+  const card = el("article", "turn"); card.append(el("h2", null, turn.q));
+  const answer = el("p", "answer"); card.append(answer); $("thread").prepend(card);
+  return { card, answer };
+}
+
+function finish(view, turn) {
+  const { card, answer } = view; answer.classList.remove("waiting");
+  const note = text => card.append(el("p", "note", text));
+  if (turn.a) {
+    const cited = showAnswer(answer, turn);
+    if (turn.note === "cut") note("The answer was cut short. Ask for less at a time.");
+    else if (turn.note === "stopped") note("Stopped.");
+    else if (turn.note) note(COPY.interrupted);
+    if (cited.length) showSources(card, "From the papers", cited, turn);
+    else { if (turn.note !== "stopped") note("No passage was cited in this answer."); showSources(card, "What the search found", [1, 2, 3], turn); }
+  } else {
+    answer.remove();
+    if (turn.note === "none") note("The search found nothing in the papers for that. Try other words.");
+    else if (turn.note === "stopped") note("Stopped.");
+    else { note(COPY[turn.note] || COPY.problem); showSources(card, "What the search found", [1, 2, 3, 4, 5], turn); }
+  }
+}
+
+/* The server's reply arrives as small lines of JSON: the passages first, then the words, then how it ended. */
+async function readLines(res, each) {
+  const reader = res.body.getReader(), text = new TextDecoder(); let rest = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    rest += text.decode(value || new Uint8Array(), { stream: !done });
+    const lines = rest.split("\n"); rest = done ? "" : lines.pop();
+    for (const line of lines) { if (!line.trim()) continue; let o = null; try { o = JSON.parse(line); } catch (e) { o = null; } if (o) each(o); }
+    if (done) return;
+  }
+}
+
+async function ask(text) {
+  const q = String(text).replace(/\s+/g, " ").trim().slice(0, 600);
+  if (!q || ctl) return;
+  const earlier = turns.filter(t => t.a && !t.note).slice(-2).map(t => ({ q: t.q, a: t.a.slice(0, 4000) }));
+  const turn = { q, a: "", p: [], note: "" };
+  turns.push(turn); $("question").value = "";
+  const view = drawCard(turn);
+  view.card.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  ctl = new AbortController(); setBusy(true); setStatus("");
+  view.answer.classList.add("waiting"); view.answer.textContent = "Reading the passages…";
+  let ended = false;
+  try {
+    const res = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: q, earlier }), signal: ctl.signal });
+    const kind = res.headers.get("content-type") || "";
+    if (/application\/json/i.test(kind)) {
+      const said = await res.json();
+      turn.p = passages(said && said.p);
+      turn.note = said && said.none === true ? "none" : String((said && said.error) || "problem");
+      ended = true;
+    } else if (res.ok && res.body) {
+      await readLines(res, o => {
+        if (Array.isArray(o.p)) turn.p = passages(o.p);
+        else if (typeof o.t === "string") { turn.a += o.t; view.answer.classList.remove("waiting"); view.answer.textContent = turn.a; }
+        else if (o.done === true) { ended = true; if (o.stop === "max_tokens") turn.note = "cut"; }
+        else if (typeof o.error === "string") { ended = true; turn.note = o.error; }
+      });
+      if (!ended) turn.note = "interrupted";
+    } else turn.note = "problem";
+  } catch (e) {
+    turn.note = ctl.signal.aborted ? "stopped" : (turn.a ? "interrupted" : "unreachable");
+  }
+  ctl = null; setBusy(false);
+  finish(view, turn);
+}
+
+for (const s of STARTERS) {
+  const chip = el("button", "chip", s); chip.type = "button";
+  chip.addEventListener("click", () => ask(s)); $("chips").append(chip);
+}
+$("ask-form").addEventListener("submit", e => { e.preventDefault(); ask($("question").value); });
+$("question").addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); ask($("question").value); } });
+$("stop").addEventListener("click", () => { if (ctl) ctl.abort(); });
+
+/* Is the guide on? Asked once, when the page opens. The question box works either way: if the guide is off, the search still answers. */
+fetch(API).then(r => r.json()).then(s => { if (!s || s.guide !== "on") setStatus("The guide is not connected just now. The search still works."); })
+  .catch(() => setStatus("The guide cannot be reached just now."));
+</script>
+</body>
+</html>
