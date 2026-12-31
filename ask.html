@@ -312,6 +312,16 @@ $("ask-form").addEventListener("submit", e => { e.preventDefault(); ask($("quest
 $("question").addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); ask($("question").value); } });
 $("stop").addEventListener("click", () => { if (ctl) ctl.abort(); });
 
+/* A link on this website may carry a question, as ask.html?q=..., so that a reader who comes from one of the papers finds
+   it named in the box. The question is only placed in the box: nothing is sent until the reader presses Ask. */
+try {
+  const carried = new URLSearchParams(location.search).get("q");
+  if (carried) {
+    $("question").value = String(carried).replace(/\s+/g, " ").trim().slice(0, 600);
+    history.replaceState(null, "", location.pathname);
+  }
+} catch (e) { /* an address that cannot be read changes nothing */ }
+
 /* Is the guide on? Asked once, when the page opens. The question box works either way: if the guide is off, the search still answers. */
 fetch(API).then(r => r.json()).then(s => { if (!s || s.guide !== "on") setStatus("The guide is not connected just now. The search still works."); })
   .catch(() => setStatus("The guide cannot be reached just now."));

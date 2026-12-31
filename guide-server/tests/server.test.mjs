@@ -195,6 +195,20 @@ await test('turns away what is malformed or too long, before anything is counted
   assert.equal(calls.length, 0); assert.equal(storage.map.size, 0);
 });
 
+await test('brings a paper’s own opening passages when the question names the paper', async () => {
+  /* Before 31 December 2026, 23:20, "What is paper I about?" found nothing: "paper", "I" and "about" are not searched on. */
+  for (const [question, name] of [['What is paper I about?', 'Paper I'], ['What is paper V about?', 'Paper V'], ['What is the Unifying Paper about?', 'The Unifying Paper']]) {
+    fresh(); const { env } = envWith();
+    const got = await lines(await post({ question }, { env }));
+    const p = got[0].p.filter(x => !x.words);
+    assert.ok(p.length >= 4, question + ': ' + p.length + ' passages');
+    assert.ok(p.every(x => x.where.startsWith(name + ', ')), question + ': ' + p.map(x => x.where).join(' | '));
+    assert.equal(p[0].where, name + ', Abstract');
+    assert.ok(p.some(x => x.where === name + ', About this paper'));
+    assert.ok(got[0].p.length > p.length, 'definitions follow the passages');
+  }
+});
+
 await test('says so at once when the papers hold nothing on a question, without counting or asking Claude', async () => {
   fresh(); const { env, storage } = envWith();
   const res = await post({ question: 'zzqx wvvk?' }, { env });

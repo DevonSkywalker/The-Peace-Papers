@@ -80,11 +80,49 @@ export function buildIndex(passages) {
 }
 
 /*
+  A question may name one of the papers: "paper IV", "essay 4", "papers II and III", "the Unifying Paper". The words "paper"
+  and a numeral are not searched on, so without this such a question found other papers, or nothing at all
+  ("What is paper I about?", seen on 31 December 2026). `named` gives the papers a text names, by their keys in the data;
+  `unnamed` gives the text without those names, so that what is left can be searched on.
+*/
+const NUMERAL = { i: 'I', ii: 'II', iii: 'III', iv: 'IV', v: 'V', vi: 'VI', vii: 'VII', 1: 'I', 2: 'II', 3: 'III', 4: 'IV', 5: 'V', 6: 'VI', 7: 'VII',
+  one: 'I', two: 'II', three: 'III', four: 'IV', five: 'V', six: 'VI', seven: 'VII' };
+const ONE = '(?:vii|vi|iv|v|iii|ii|i|[1-7])', WORD = '(?:one|two|three|four|five|six|seven)';
+/* "the paper I read" and "the paper I'm reading" are not paper I: a numeral followed by such a verb, or by an apostrophe,
+   is left alone. A numeral written as a word counts only after "paper" or "essay" in the singular ("the papers one by one"). */
+const NAMED = new RegExp('\\b(?:(?:papers?|essays?)\\s+(?:number\\s+|no\\.?\\s*)?(' + ONE + '(?:\\s*(?:,|and|&)\\s*' + ONE + ')*)|(?:paper|essay)\\s+(?:number\\s+)?(' + WORD + '))\\b' +
+  "(?!['’])" + '(?!\\s+(?:am|was|were|read|saw|have|had|just|think|thought|want|wanted|need|needed|found|like|liked|love|wrote|mean|meant|can|could|should|would|will|did|do|don|didn|cannot)\\b)', 'gi');
+const UNIFYING = /\bunifying\s+(?:paper|essay)\b/gi;
+function named(text) {
+  const out = [], t = String(text || '');
+  if (t.search(UNIFYING) >= 0) out.push('UP');
+  for (const m of t.matchAll(NAMED)) for (const w of (m[1] || m[2]).toLowerCase().split(/[^a-z0-9]+/)) { const k = NUMERAL[w]; if (k && !out.includes(k)) out.push(k); }
+  return out;
+}
+function unnamed(text) { return String(text || '').replace(NAMED, ' ').replace(UNIFYING, ' '); }
+
+/* Words that ask for the whole of a paper and not for one thing in it: "the main idea of paper II in short". */
+const GENERAL = new Set(tokens('summary summarise summarize summarised summarized overview short shortly brief briefly gist main idea ideas point points ' +
+  'argue argues argument arguments claim claims cover covers key simple simply plain plainly words nutshell whole introduce introduction ' +
+  'general generally topic subject content contents deal deals ' +
+  'differ differs difference differences different compare compared comparison relate relates related relation connect connected connection link linked together fit fits versus'));
+
+/*
   The passages for a question. `earlier` is what the visitor asked just before, so that "tell me more" still finds its subject.
   Returns the best passages in order, with no more than `perSection` from one section and about `words` words in all.
+
+  A paper that the question names comes first. If the question asks about the paper as a whole, the passages are that
+  paper's own opening and closing: its abstract, the note about the paper, what it says would change it or limits it,
+  and its conclusion. If the question asks about one thing in the paper, the first passage of the abstract comes first,
+  then the paper's passages that best match the rest of the question, and two places are left for the other papers.
+  A follow-up that names no paper stays with the paper the question before it named, for up to five passages.
 */
 export function find(question, data, index, options = {}) {
   const o = { most: 10, words: 2300, perSection: 3, earlier: '', ...options };
+  const held = k => !!(data.sources && data.sources[k]);
+  const papers = named(question).filter(held);
+  const carried = papers.length ? [] : named(o.earlier).filter(held);
+  if (papers.length) question = unnamed(question);
   const want = new Map();
   const ask = (text, weight) => {
     for (const w of tokens(text)) {
@@ -108,19 +146,40 @@ export function find(question, data, index, options = {}) {
   const order = [];
   for (let n = 0; n < index.n; n++) if (score[n] > 0) order.push(n);
   order.sort((x, y) => score[y] - score[x]);
-  const picked = [], per = new Map();
+  const picked = [], per = new Map(), taken = new Set();
   let words = 0;
-  for (const n of order) {
+  /* One passage into the answer's set, if there is room for it. `opening` passages are not held to the limit for one section. */
+  const take = (n, opening) => {
+    if (taken.has(n)) return false;
     const p = data.passages[n];
     const section = p.p + '|' + p.s.split(' › ')[0];
-    if ((per.get(section) || 0) >= o.perSection) continue;
+    if (!opening && (per.get(section) || 0) >= o.perSection) return false;
     const size = p.t.split(/\s+/).length;
-    if (picked.length && words + size > o.words) continue;
+    if (picked.length && words + size > o.words) return false;
     picked.push({ ...p, score: Math.round(score[n] * 100) / 100 });
-    per.set(section, (per.get(section) || 0) + 1);
+    per.set(section, (per.get(section) || 0) + 1); taken.add(n);
     words += size;
-    if (picked.length >= o.most) break;
+    return true;
+  };
+  if (!papers.length && !carried.length) {                         // no paper named: the best passages, as they come
+    for (const n of order) { take(n, false); if (picked.length >= o.most) break; }
+    return picked;
   }
+  const whole = tokens(question).every(w => GENERAL.has(w));        // nothing asked but the paper itself (the name is already taken out)
+  const sections = (k, re, most) => { const out = []; data.passages.forEach((p, n) => { if (p.p === k && out.length < most && re.test(p.s.split(' › ')[0])) out.push(n); }); return out; };
+  for (const k of papers) {
+    const few = papers.length > 1;
+    const opening = whole
+      ? [...sections(k, /^abstract$/i, few ? 2 : 4), ...sections(k, /^about this paper$/i, 1),
+         ...sections(k, /what would change|limits and risks|limitations/i, few ? 1 : 2), ...(sections(k, /conclusion/i, 1).length ? sections(k, /conclusion/i, 1) : sections(k, /discussion|the statement, gathered/i, 1))]
+      : sections(k, /^abstract$/i, 1);
+    for (const n of opening) if (picked.length < o.most) take(n, true);
+  }
+  if (papers.length && whole) return picked;
+  const mine = papers.length ? papers : carried, room = papers.length ? o.most - 2 : Math.min(o.most, 5);
+  for (const n of order) { if (picked.length >= room) break; if (mine.includes(data.passages[n].p)) take(n, false); }
+  if (carried.length && !picked.length) for (const k of carried) for (const n of sections(k, /^abstract$/i, 2)) take(n, true);   // "tell me more" about a paper
+  for (const n of order) { if (picked.length >= o.most) break; take(n, false); }
   return picked;
 }
 
