@@ -25,17 +25,24 @@ const env = {
   ...(mode === 'off' ? {} : { ANTHROPIC_API_KEY: 'local-stand-in' }),
   ...Object.fromEntries(['MODEL', 'EFFORT', 'MAX_TOKENS', 'PER_MINUTE', 'PER_DAY', 'ALL_PER_DAY', 'ALLOWED_ORIGINS'].filter(k => process.env[k] !== undefined).map(k => [k, process.env[k]]))
 };
-const FULL = 'The papers describe the witness as an awareness that is always present [1]. It is taken up or discovered, never gained [3]. Two passages agree on this [2, 4]. A number that was never given stays as it is [42].';
+const BASE = 'The papers describe the witness as an awareness that is always present [1]. It is taken up or discovered, never gained [3]. Two passages agree on this [2, 4]. A number that was never given stays as it is [42].';
+/* The stand-in also cites the last thing it was given: a definition from the website's list of words, numbered after the ten
+   passages. The page has to open every number the server sends, not only the first few (a fault seen on 31 December 2026). */
+const lastGiven = body => {
+  const m = body.messages[body.messages.length - 1], text = typeof m.content === 'string' ? m.content : JSON.stringify(m.content);
+  return Math.max(0, ...Array.from(text.matchAll(/(?:^|\n)\[(\d{1,2})\] /g), x => Number(x[1])));
+};
 const sent = [];   // what the stand-in for Claude was sent, for the checks to read at /sent
 if (!process.env.REAL) {
   const real = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
     if (!String(url).startsWith('https://api.anthropic.com/')) return real(url, init);
-    sent.push(JSON.parse(init.body));
+    const asked = JSON.parse(init.body); sent.push(asked);
     const refuse = (status, error) => new Response(JSON.stringify({ type: 'error', error }), { status });
     if (mode === 'busy') return refuse(529, { type: 'overloaded_error', message: 'stand-in' });
     if (mode === 'paused') return refuse(400, { type: 'invalid_request_error', message: 'You have reached your specified API usage limits.' });
     if (mode === 'setup') return refuse(401, { type: 'authentication_error', message: 'stand-in' });
+    const n = lastGiven(asked), FULL = BASE + (n > 4 ? ' The last thing given can be opened as well [' + n + '].' : '');
     const pieces = FULL.match(/.{1,36}/g), enc = new TextEncoder(), wait = mode === 'slow' ? 400 : 25;
     const ev = e => enc.encode('event: ' + e.type + '\ndata: ' + JSON.stringify(e) + '\n\n');
     const body = new ReadableStream({

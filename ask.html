@@ -182,10 +182,12 @@ function setBusy(on) {
   for (const chip of $("chips").children) chip.disabled = on;
 }
 
-/* A passage sent by the server, checked before it is shown: plain text only, and a link only to this website. */
+/* A passage sent by the server, checked before it is shown: plain text only, and a link only to this website.
+   The server sends ten passages and, after them, up to eight definitions from the website's list of words; every one
+   must stay, or its number in the answer cannot be opened. The limit of thirty is a guard only. */
 function passages(list) {
   if (!Array.isArray(list)) return [];
-  return list.slice(0, 12).filter(p => p && typeof p.where === "string" && typeof p.text === "string").map((p, k) => ({
+  return list.slice(0, 30).filter(p => p && typeof p.where === "string" && typeof p.text === "string").map((p, k) => ({
     n: k + 1, where: p.where, text: p.text, words: p.words === true, name: typeof p.name === "string" ? p.name : "",
     link: typeof p.link === "string" && p.link.startsWith(HOME) ? p.link : ""
   }));
