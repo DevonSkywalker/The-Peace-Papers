@@ -1,0 +1,33 @@
+{
+  // The Peace Papers: the server behind "Ask the papers". The page itself is ask.html, served with the rest of the
+  // website by GitHub Pages; Cloudflare runs only the small server in guide-server/, which answers at /api/ask.
+  // The Worker's name in the Cloudflare dashboard must be the same as "name" here.
+  "name": "ask-the-papers",
+  "main": "guide-server/src/worker.js",
+  "compatibility_date": "2026-11-01",
+
+  // The counter that caps how many questions are asked in a day (see guide-server/src/worker.js, class Meter).
+  "durable_objects": {
+    "bindings": [
+      { "name": "METER", "class_name": "Meter" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Meter"] }
+  ],
+
+  // No request logs are kept, so nothing about a visit is stored by this Worker.
+  "observability": { "enabled": false },
+
+  // Settings that are not secret. The Claude API key is NOT here: it is a secret named
+  // ANTHROPIC_API_KEY, added in the Cloudflare dashboard under Settings, Variables and Secrets.
+  "vars": {
+    "MODEL": "claude-fable-5-2",    // the Claude model that writes the answers
+    "EFFORT": "medium",             // how much Claude thinks before it answers: low, medium or high
+    "MAX_TOKENS": "3000",           // the most one answer may cost in output, thinking included
+    "PER_MINUTE": "4",              // questions one visitor may ask in a minute
+    "PER_DAY": "10",                // questions one visitor may ask in a day
+    "ALL_PER_DAY": "30",            // questions all visitors together may ask in a day
+    "ALLOWED_ORIGINS": "https://thepeacepapers.one,https://www.thepeacepapers.one"   // the only pages that may ask
+  }
+}
