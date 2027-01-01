@@ -105,6 +105,10 @@ h1{margin:0 0 14px;font:700 clamp(40px,11.5vw,62px)/1.02 var(--display);letter-s
 .turn h2{margin:0 0 10px;font:600 17px/1.35 var(--display);color:var(--accent-soft);text-wrap:balance;overflow-wrap:anywhere}
 .answer{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16.5px;line-height:1.65}
 .answer.waiting{color:var(--muted)}
+.simpler{appearance:none;border:0;border-radius:999px;min-height:44px;margin:14px 0 0;padding:8px 18px;font:600 15px var(--display);color:var(--accent-soft);background:rgba(106,76,240,.2);box-shadow:inset 0 0 0 1px rgba(201,184,255,.28);cursor:pointer}
+.simpler:hover{background:rgba(106,76,240,.34)}
+.simpler:disabled{opacity:.5;cursor:default}
+.plain{margin:0 0 6px;font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .cite{appearance:none;border:0;margin:0 1px 0 3px;min-width:22px;height:22px;padding:0 6px;border-radius:7px;font:500 12px/22px var(--mono);color:#fff;background:var(--accent);cursor:pointer;vertical-align:2px}
 .note{margin:12px 0 0;color:var(--muted);font-size:14px}
 .from{margin:16px 0 0;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}
@@ -256,11 +260,13 @@ function setStatus(text) { $("status").textContent = text; }
 let perDay = 10;
 function sayLeft(turn) {
   if (!Number.isInteger(turn.left) || turn.left > 3) return;
+  if (turn.left === 0) for (const b of document.querySelectorAll(".simpler")) b.remove();      /* no question is left to spend on it */
   setStatus(turn.left === 0 ? "That was your last question for today. Please come back tomorrow." : turn.left + (turn.left === 1 ? " question" : " questions") + " left today.");
 }
 function setBusy(on) {
   $("ask").disabled = on; $("stop").hidden = !on;
   for (const chip of $("chips").children) chip.disabled = on;
+  for (const b of document.querySelectorAll(".simpler")) b.disabled = on;
 }
 
 /* A passage sent by the server, checked before it is shown: plain text only, and a link only to this website.
@@ -335,6 +341,19 @@ function keptLine(card, turn) {
   line.append(wrong); card.append(line);
 }
 
+/* Under an answer that rests on the papers: the same again in simpler words. Not under a reply that gives a helpline, an answer
+   that was broken off, or one that is already in simpler words. The server asks with the same passages; it counts as a question. */
+const HELPLINE = /\b999\b|\b116 123\b|\b85258\b|\b0800 1111\b/;
+function simplerButton(card, turn) {
+  const b = el("button", "simpler", "Explain more simply"); b.type = "button";
+  b.addEventListener("click", async () => { const done = await ask(turn.q, turn); if (done && done.a && !done.note) b.remove(); });
+  card.append(b);
+}
+function sayPlain(view, turn) {
+  turn.simple = true;
+  if (!view.card.querySelector(".plain")) view.card.prepend(el("p", "plain", "In simpler words"));
+}
+
 function drawCard(turn) {
   const card = el("article", "turn"); card.append(el("h2", null, turn.q));
   const answer = el("p", "answer"); card.append(answer); $("thread").prepend(card);
@@ -349,6 +368,7 @@ function finish(view, turn) {
     if (turn.note === "cut") note("The answer was cut short. Please ask for less at a time.");
     else if (turn.note === "stopped") note("Stopped.");
     else if (turn.note) note(COPY.interrupted);
+    if (!turn.note && cited.length && !turn.simple && !HELPLINE.test(turn.a)) simplerButton(card, turn);
     if (cited.length) showSources(card, "From the papers", cited, turn);
     else { if (turn.note !== "stopped") note("No passage was cited in this answer."); showSources(card, "What the search found", [1, 2, 3], turn); }
     if (turn.kept) keptLine(card, turn);
@@ -372,19 +392,20 @@ async function readLines(res, each) {
   }
 }
 
-async function ask(text) {
+/* `from` is an answer already given, when its button "Explain more simply" was tapped: the same question goes again, with that answer before it. */
+async function ask(text, from) {
   const q = String(text).replace(/\s+/g, " ").trim().slice(0, 600);
   if (!q || ctl) return;
-  const earlier = turns.filter(t => t.a && !t.note).slice(-2).map(t => ({ q: t.q, a: t.a.slice(0, 4000) }));
+  const earlier = (from ? turns.slice(0, turns.indexOf(from) + 1) : turns).filter(t => t.a && !t.note).slice(-2).map(t => ({ q: t.q, a: t.a.slice(0, 4000) }));
   const turn = { q, a: "", p: [], note: "" };
-  turns.push(turn); $("question").value = "";
-  const view = drawCard(turn);
+  turns.push(turn); if (!from) $("question").value = "";
+  const view = drawCard(turn); if (from) sayPlain(view, turn);
   view.card.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   ctl = new AbortController(); setBusy(true); setStatus("");
   view.answer.classList.add("waiting"); view.answer.textContent = "Reading the passages…";
   let ended = false;
   try {
-    const res = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: q, earlier, ...(sharing() ? { share: true, id: token, words: WORDS } : {}) }), signal: ctl.signal });
+    const res = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: q, earlier, ...(from ? { simple: true } : {}), ...(sharing() ? { share: true, id: token, words: WORDS } : {}) }), signal: ctl.signal });
     const kind = res.headers.get("content-type") || "";
     if (/application\/json/i.test(kind)) {
       const said = await res.json();
@@ -395,7 +416,7 @@ async function ask(text) {
       ended = true;
     } else if (res.ok && res.body) {
       await readLines(res, o => {
-        if (Array.isArray(o.p)) { turn.p = passages(o.p); if (Number.isInteger(o.left)) turn.left = o.left; }
+        if (Array.isArray(o.p)) { turn.p = passages(o.p); if (Number.isInteger(o.left)) turn.left = o.left; if (o.simple === true) sayPlain(view, turn); }
         else if (typeof o.t === "string") { turn.a += o.t; view.answer.classList.remove("waiting"); view.answer.textContent = turn.a; }
         else if (o.done === true) { ended = true; if (o.stop === "max_tokens") turn.note = "cut"; if (typeof o.kept === "string") turn.kept = o.kept; }
         else if (typeof o.error === "string") { ended = true; turn.note = o.error; }
@@ -408,6 +429,7 @@ async function ask(text) {
   ctl = null; setBusy(false);
   finish(view, turn); sayLeft(turn);
   if (turn.p.length) again();                  /* the server has just answered: if the page had not reached it before, it asks again */
+  return turn;
 }
 
 for (const s of STARTERS) {

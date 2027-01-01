@@ -8,6 +8,8 @@
   - Gives Claude the guide's rules (rules.js) as the system prompt, then the numbered passages and the question.
   - Sends the page the passages it used, then Claude's reply while it is being written. Claude's thinking is never passed on.
     If Claude cannot answer (the guide is off, busy or at a limit) the page is still sent the passages found.
+  - Answers again in simpler words when the page's button "Explain more simply" asks for it, or the visitor's own words do
+    ("in layman's terms", "I don't understand"): from the same passages, under the same rules.
   - Takes questions only from the website's own addresses (ALLOWED_ORIGINS).
   - Caps how much one visitor, and all visitors together, can ask in a day.
   - Writes no question and no answer to its logs. For the caps it keeps a count of questions for the day, against a
@@ -23,11 +25,11 @@
 import { DurableObject } from 'cloudflare:workers';
 import { RULES } from './rules.js';
 import { MADE, SOURCES, PASSAGES, INDEX } from './data.js';
-import { find, terms, label } from './search.js';
+import { find, terms, label, plainer } from './search.js';
 import { Book, TOKEN, offered, counting, afterAnswer, feedback, slipPage, slips } from './feedback.js';
 export { Book };
 
-export const VERSION = '3';
+export const VERSION = '4';
 
 const SITE = 'https://thepeacepapers.one/';
 const CLAUDE_URL = 'https://api.anthropic.com/v1/messages';
@@ -123,12 +125,12 @@ async function answer(request, env, s, cors) {
 
   /* The passages first: a question the papers hold nothing on is told so at once, costs nothing and is not counted.
      Whatever stops Claude from answering after this, the page is still sent the passages, so the visitor has something. */
-  const last = asked.earlier[asked.earlier.length - 1];
-  const hits = find(asked.question, DATA, INDEX, { earlier: last ? last.q : '' });
+  const meant = plainly(asked);
+  const hits = find(meant.q, DATA, INDEX, { earlier: meant.before });
   if (!hits.length) return json({ none: true }, 200, cors);
   /* With the passages go the website's own definitions of the terms they use: the guide is asked to explain each term of
      the papers and may use nothing but what it is given here. They follow the passages and carry on their numbers. */
-  const given = hits.concat(terms(asked.question, hits, DATA));
+  const given = hits.concat(terms(meant.q, hits, DATA));
   const p = given.map(shown);
   if (!s.key || !env.METER) return json({ error: 'setup', p }, 503, cors);
 
@@ -147,7 +149,7 @@ async function answer(request, env, s, cors) {
   /* How many more questions this visitor may ask today: the page says so from the last three on. */
   const left = Number.isInteger(turn.left) ? { left: turn.left } : {};
 
-  const body = { model: s.model, max_tokens: s.maxTokens, stream: true, system: RULES, messages: turnsFor(asked, given) };
+  const body = { model: s.model, max_tokens: s.maxTokens, stream: true, system: RULES, messages: turnsFor(asked, given, meant) };
   if (s.effort) body.output_config = { effort: s.effort };
   let upstream = null;
   try {
@@ -167,10 +169,10 @@ async function answer(request, env, s, cors) {
      (feedback.js). The terms are found the way the search finds them, in the answer itself: an entry of the website's
      list of words whose term the answer uses, though the entry was not among the things given. */
   const after = text => afterAnswer(env, s, {
-    text, question: asked.question, share: asked.share, token: asked.token, words: asked.words, shown: p, rules: RULES, made: MADE,
+    text, most: meant.simple ? 8 : 6, question: asked.question + (asked.simple ? ' [Explain more simply]' : ''), share: asked.share, token: asked.token, words: asked.words, shown: p, rules: RULES, made: MADE,
     termsUsed: terms('', [{ p: 'answer', i: -1, s: '', t: text }], DATA, { most: 60, words: 1e9 }).filter(e => !given.some(g => g.i === e.i)).map(e => e.s)
   });
-  return new Response(relay(upstream.body, { p, ...left }, after), {
+  return new Response(relay(upstream.body, { p, ...left, ...(meant.simple ? { simple: true } : {}) }, after), {
     status: 200,
     headers: { 'content-type': 'application/x-ndjson; charset=utf-8', ...PLAIN, 'cache-control': 'no-store, no-transform', ...cors }
   });
@@ -198,20 +200,39 @@ function readQuestion(data) {
   const share = data.share === true && typeof data.id === 'string' && TOKEN.test(data.id);
   /* Which wording of the switch the visitor was shown (its date, with a letter for a second one that day), so that it can be said what they agreed to. */
   const words = typeof data.words === 'string' && /^\d{4}-\d\d-\d\d[a-z]?$/.test(data.words) ? data.words : '';
-  return { question, earlier, share, token: share ? data.id : '', words };
+  /* The page's button "Explain more simply": the same question again, its first answer the last of the exchanges before. */
+  return { question, earlier, share, token: share ? data.id : '', words, simple: data.simple === true };
 }
 
+/* Simpler words: asked for with the page's button, or in the visitor's own words (search.js, plainer). What is looked for is then
+   the question without those words; if they name nothing to look for, the question before is the one meant. Either way the
+   passages are those that question had, so that the simpler answer stands on the same ground. `again`: it was answered before. */
+const HELPLINE = /\b999\b|\b116 123\b|\b85258\b|\b0800 1111\b/;
+export function plainly(asked) {
+  const past = asked.earlier.map(e => e.q);
+  const said = asked.simple ? { simple: true, rest: asked.question } : plainer(asked.question);
+  let k = past.length - 1;
+  const care = k >= 0 && HELPLINE.test(asked.earlier[k].a);      // after a reply that gave a helpline nothing is rewritten: the guide reads the visitor's own words
+  if (!said.simple || care || (!said.rest && k < 0)) return { simple: false, again: false, q: asked.question, before: past[k] || '' };
+  if (said.rest && said.rest !== past[k]) return { simple: true, again: false, q: said.rest, before: past[k] || '' };
+  while (k > 0 && plainer(past[k]).simple && !plainer(past[k]).rest) k -= 1;      // "simpler please", and then "even simpler"
+  return { simple: true, again: true, q: past[k], before: past[k - 1] || '' };
+}
+const SIMPLER_AGAIN = 'The visitor has read the earlier answer to this question and asks for it in simpler words.';
+const SIMPLER = 'The visitor asks for simple words.';
+const SIMPLER_HOW = ' Write for someone who has never read the papers. Give the main points only. Use everyday words and short sentences, one idea to a sentence, up to eight sentences. Say what a term means in place of the term, and do the same with the papers\u2019 own turns of phrase, such as \u201ctaken up\u201d. Use the same plain words for the same thing all through. Keep the numbers in square brackets, and still call a reading a reading.';
+
 /* What Claude reads after the rules: the exchanges before, without their passages or their numbers, then the numbered
-   passages for this question and the question itself. */
+   passages for this question and the question itself; and, only if simpler words were asked for, one paragraph that says so. */
 export const NUMBERS = /\s*\[\d{1,2}(?:\s*[,;]\s*\d{1,2})*\]/g;
-function turnsFor(asked, hits) {
+function turnsFor(asked, hits, meant) {
   const turns = [];
   for (const e of asked.earlier) {
     turns.push({ role: 'user', content: 'Earlier question: ' + e.q });
     turns.push({ role: 'assistant', content: e.a.replace(NUMBERS, '') || '(no answer)' });
   }
   const block = hits.map((p, k) => '[' + (k + 1) + '] ' + label(p, SOURCES) + '\n' + p.t).join('\n\n');
-  turns.push({ role: 'user', content: 'Passages from the papers:\n\n' + block + '\n\nQuestion: ' + asked.question });
+  turns.push({ role: 'user', content: 'Passages from the papers:\n\n' + block + '\n\nQuestion: ' + (meant.again ? meant.q : asked.question) + (meant.simple ? '\n\n' + (meant.again ? SIMPLER_AGAIN : SIMPLER) + SIMPLER_HOW : '') });
   return turns;
 }
 
@@ -240,7 +261,7 @@ async function trouble(res) {
   return { error: 'problem', status: 502, after: '' };
 }
 
-/* The page is sent small lines of JSON: first {"p":[...],"left":n} with the passages used and the questions left today, then {"t":"..."} for the words of
+/* The page is sent small lines of JSON: first {"p":[...],"left":n} with the passages used and the questions left today (and "simple":true if it answers in simpler words), then {"t":"..."} for the words of
    the reply as Claude writes them, then {"done":true,"stop":"..."} or {"error":"..."}. Claude's thinking is never passed on.
    If the exchange was kept for a visitor who turned the switch on, the last line also carries "kept", the name it is
    kept under, so that the page can say so and offer "This answer was wrong". */

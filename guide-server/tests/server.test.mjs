@@ -263,6 +263,20 @@ await test('says how many questions are left today, and deletes the count when t
   await a.meter.alarm(); assert.equal(a.storage.map.size, 0, 'the count of a day that has ended is deleted, with no one asking');
 });
 
+await test('answers again in simpler words from the same passages, and leaves every other question as it is', async () => {
+  fresh(); const { env } = envWith({ PER_MINUTE: '50', PER_DAY: '50', ALL_PER_DAY: '50' }); const q = 'What is the in-group paradox?', a = 'A paradox [1].';
+  const first = await lines(await post({ question: q }, { env })); const one = JSON.parse(calls[0].init.body);
+  assert.ok(one.messages[0].content.endsWith('\n\nQuestion: ' + q)); assert.equal(first[0].simple, undefined);
+  for (const [asked, more] of [[q, { simple: true }], ['In layman’s terms please', {}], ["I don't understand", {}], ['in simpme terms', {}]]) {
+    const again = await lines(await post({ question: asked, earlier: [{ q: 'What is a hat?', a }, { q, a }], ...more }, { env })); const two = JSON.parse(calls.at(-1).init.body), text = two.messages.at(-1).content;
+    assert.equal(two.system, RULES); assert.equal(again[0].simple, true, asked); assert.ok(text.includes('\n\nQuestion: ' + q + '\n\nThe visitor has read the earlier answer to this question and asks for it in simpler words.'), asked);
+  }
+  const own = await lines(await post({ question: 'Explain the in-group paradox in layman’s terms' }, { env })); assert.ok(own[0].p.some(p => p.where.endsWith('The in-group paradox'))); const same = await lines(await post({ question: 'Explain the in-group paradox' }, { env })); assert.deepEqual(own[0].p, same[0].p, 'the words that ask for simple words are not searched for');
+  for (const other of ['What does harsh parenting do to a child?', 'I can’t get over my loss', 'Is the witness simply consciousness?']) { const out = await lines(await post({ question: other }, { env })); assert.equal(out[0].simple, undefined, other); assert.ok(JSON.parse(calls.at(-1).init.body).messages[0].content.endsWith('\n\nQuestion: ' + other), other); }
+  const care = [{ q: 'I feel like there is no point any more', a: 'You deserve help right now. Call Samaritans on 116 123.' }]; await (await post({ question: 'Can you say that more simply?', earlier: care }, { env })).text();
+  assert.ok(JSON.parse(calls.at(-1).init.body).messages.at(-1).content.endsWith('\n\nQuestion: Can you say that more simply?'), 'after a helpline the visitor’s own words go as they are');
+});
+
 await test('keeps only a count: no address, no question, no answer', async () => {
   fresh(); const { env, storage } = envWith();
   await (await post({ question: 'What is the witness?' }, { env, ip: '203.0.113.99' })).text();

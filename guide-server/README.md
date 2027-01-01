@@ -28,6 +28,7 @@ The Claude API key is a secret named `ANTHROPIC_API_KEY`. It is added in the Clo
 - Finds up to ten passages for a question, adds the website's own definition of each term they use (up to eight, from its list of words), and gives Claude the rules, those passages and definitions, and the question.
 - Sends the page the passages it used, then the answer while it is written. Claude's thinking is never passed on.
 - Says so at once, without asking Claude, when the papers hold nothing on a question.
+- Answers again in simpler words, from the same passages, when a visitor taps "Explain more simply" under an answer or asks for it in their own words ("in layman's terms", "I don't understand"). It counts as one of the day's questions.
 - Caps use: per visitor by the minute and by the day, and for all visitors together by the day.
 - Three more addresses belong to the switch and the slip book, set out below: `/api/feedback`, `/slips` and `/api/slips`. They keep nothing and show nothing while `FEEDBACK` is `off` or no passphrase is set.
 

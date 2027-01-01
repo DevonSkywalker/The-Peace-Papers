@@ -267,3 +267,71 @@ export function label(p, sources) {
   const s = sources[p.p];
   return (s ? s.name : p.p) + ', ' + p.s;
 }
+
+/*
+  A request for simpler words, in the visitor's own words: "in layman's terms", "simpler please", "explain it like I'm five",
+  "I don't understand". (Since 1 January 2027; the page also has a button for it, "Explain more simply".)
+
+  Words like these say how the answer should be written and not what it is about, so they must not be searched for: "simple
+  terms" finds the papers' sections called "Terms". Returns `simple`, whether such a request was found, and `rest`, the
+  question without it: '' when nothing is left to look for, and then the question before it is the one meant.
+  Kept narrow on purpose: "What does harsh parenting do to a child?" or "I can't get over my loss" ask for no such thing.
+*/
+const EASY = "(?:very |really |much |more |quite )?(?:plain|plainer|simple|simpler|easy|easier|everyday|ordinary|basic|non-?technical|lay|lay(?:man|men|person|people)'?s?|child'?s|kid'?s|beginner'?s)";
+const IT = "(?:it|this|that|these|those|the answer|your answer|things)";
+const BIT = "(?:a (?:bit|little|lot) |even |much |far )?";
+const END = "(?=\\s*(?:please|thanks|for me|and|[.,;:!?]|$))";
+const AGE = "(?:\\d{1,2}|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen)";
+const WHO = "(?:a |an |my |some )?(?:" + AGE + "[ -]?years?[ -]?old|child|children|kid|kids|beginner|beginners|layman|laymen|lay ?person|teenager|teenagers|dummies|dummy)";
+const ASKED = "(?<=\\b(?:explain|put|describe|write|answer|rephrase|reword|simplify|(?:say|tell|break) " + IT + ")\\b[^.?!]{0,80})";
+const PLAINER = [
+  "\\b(?:in|into|using|with|use)\\s+(?:some |a )?" + EASY + "(?:[ -](?:english|terms?|words?|wording|language|speak|way|manner|version))+\\b",
+  "\\b(?:in|into)\\s+lay(?:man|men|person|people)'?s?\\b",
+  "\\b(?:explain|put|describe|express|rephrase|reword)(?:\\s+(?:" + IT + "|me|again|to me))*\\s+" + BIT + "(?:more )?(?:simply|simpler|plainly|plainer)\\b",
+  "\\b(?:say|write|answer)\\s+" + IT + "(?:\\s+again)?\\s+" + BIT + "(?:more )?(?:simply|simpler|plainly|plainer)\\b" + END,
+  "\\b" + BIT + "more (?:simply|plainly)\\b", "\\bsimply put\\b",
+  "(?:^|\\b(?:please|can you|could you|would you)\\s+|[.,;!?]\\s*)(?:make|keep)\\s+" + IT + "\\s+" + BIT + "(?:more )?(?:simple|simpler|plain|plainer)\\b" + END,
+  "\\b(?:make|put)\\s+" + IT + "\\s+" + BIT + "(?:easy|easier|simple|simpler)\\s+to\\s+(?:understand|follow|read)\\b",
+  "\\bsimplify(?:\\s+" + IT + ")?(?:\\s+for me)?\\b" + END, "\\b(?:dumb|break)\\s+" + IT + "\\s+down(?:\\s+for me)?\\b",
+  "\\b(?:a |an )?(?:simpler|plainer|easier)\\s+(?:version|explanation|answer|wording|words|terms|language|way of (?:saying|putting) " + IT + ")\\b",
+  "^\\s*(?:" + BIT + ")(?:simpler|plainer|easier)(?:\\s+please)?\\s*[.!?]*\\s*$",
+  "(?:" + ASKED + "|^\\s*)\\b(?:like|as if|as though)\\s+(?:i'?m|i am|i was|i were)\\s+(?:" + AGE + "|a child|a kid|a beginner|a teenager|new to (?:this|it|the papers))\\b",
+  "\\beli5\\b", ASKED + "\\b(?:for|to)\\s+" + WHO + "\\b" + END,
+  "\\b(?:without|no|less|drop|skip)\\s+(?:the |any |all |all the |so much )?(?:jargon|technical (?:terms|words|language|jargon)|(?:big|long|fancy|difficult|hard) words|academic (?:language|words))\\b",
+  "(?:^|[.,;:!?]\\s*|\\b(?:but|sorry|still|hmm|ok|okay|because|as|and)\\s+)i(?:'m| am)? (?:still |really |just |honestly |also )*(?:don'?t|do not|didn'?t|did not|can'?t|cannot|not) (?:really |quite |fully |even )*(?:"
+    + "(?:understand(?:ing)?|get|follow(?:ing)?)(?:\\s+(?:" + IT + "|you|what (?:you|that|this|it) (?:said|mean|means|meant)|a word(?: of " + IT + ")?|any of " + IT + ")\\b(?!\\s+(?:out|over|away|off))|(?=\\s*(?:[.,;:!?]|$)))"
+    + "|understand(?=\\s+(?:the|a|an|what (?:the|a|an|is|are))\\b))",
+  "\\b(?:(?:that|this|it)(?:'s| is| was| sounds| seems)|(?:that|this|the|your) answer (?:is|was)|you(?:'re| are)(?: being)?)\\s+(?:still |all |a (?:bit|little) |way |much |far )*too (?:technical|complicated|complex|hard|difficult|academic|dense|abstract|advanced|clever)(?:\\s+(?:for me|to (?:understand|follow|read|take in)))?\\b(?=\\s*(?:please|[.,;:!?]|$))",
+  "\\b(?:went|goes|gone|going|flew|(?:that|this|it)(?:'s| is| was))\\s+(?:all |way |right |straight )*over my head\\b",
+  "^\\s*(?:sorry,? |ok,? |so,? |and )?what (?:does|did) (?:that|this|it|all that|all this)(?: all)?(?: actually| even| really)? mean(?: exactly)?\\s*[?.!]*\\s*$",
+  "^\\s*(?:sorry,? )?what do you mean(?: by " + IT + ")?\\s*[?.!]*\\s*$",
+  "\\b(?:so|so that) (?:i|a child|anyone|anybody|everyone|everybody|a beginner) can (?:understand|follow)(?: " + IT + ")?\\b",
+  "\\b(?:something |words )?(?:that (?:is|are) )?easier to (?:understand|follow)\\b"
+].map(r => new RegExp(r, 'gi'));
+/* What is left of such a request when it names nothing to look for. */
+const FILL = new Set(tokens('put give make try need want like rephrase reword rewrite repeat version answer again sorry ok okay thanks thank hmm bit little one more time better another differently way show help use using word words term terms language english easy easier simple simpler simply plain explanation come get see know sense thing understand follow still really just'));
+
+/* A phone's keyboard slips: "in simpme terms", "I dont undrstand". One wrong, missing, extra or swapped letter is allowed (two in a long word). */
+function near(a, b, most) {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > most) return false;
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+  for (let j = 0; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+  }
+  return d[a.length][b.length] <= most;
+}
+const SLIPPED = ['simple', 'simpler', 'plain', 'everyday', 'laymans', 'easy'];
+const mended = text => text
+  .replace(/\b(in|into|using|with|use)\s+([a-z']{4,10})\s+(terms?|words?|english|language)\b/gi, (all, a, w, b) => (SLIPPED.some(s => near(w.toLowerCase().replace(/'/g, ''), s, 1)) ? a + ' simple ' + b : all))
+  .replace(/\bu[a-z]{7,11}\b/gi, w => (near(w.toLowerCase(), 'understand', 2) && !/^understands$|^understood$/i.test(w) ? 'understand' : w));
+
+export function plainer(question) {
+  let rest = mended(String(question || '').replace(/[’‘]/g, "'")), simple = false;
+  for (const r of PLAINER) { const was = rest; rest = rest.replace(r, ' '); if (rest !== was) simple = true; }
+  if (!simple) return { simple: false, rest: String(question || '') };
+  rest = rest.replace(/\s+/g, ' ').replace(/\s+([.,;:!?])/g, '$1').replace(/^[\s.,;:!?]+/, '').trim();
+  return { simple: true, rest: tokens(rest).every(w => FILL.has(w)) && !named(rest).length ? '' : rest };
+}

@@ -63,7 +63,7 @@ export function sentences(text) {
 /* Reads one finished answer against what the guide was given. `given` is the list the page is sent ({where, text});
    `termsUsed` names the entries of the website's list of words whose term the answer uses though the entry was not sent.
    A reply that gives a helpline is of another kind: it is marked as that and nothing else. */
-export function marks(answer, given, question, rules, termsUsed = []) {
+export function marks(answer, given, question, rules, termsUsed = [], most = 6) {
   const a = String(answer);
   const m = { quote: 0, number: 0, several: 0, long: 0, uncited: 0, term: 0, care: 0 };
   if (HELP.test(a)) { m.care = 1; return m; }
@@ -81,7 +81,7 @@ export function marks(answer, given, question, rules, termsUsed = []) {
     if (/^\d+$/.test(inner)) { cited += 1; if (Number(inner) < 1 || Number(inner) > given.length) m.number += 1; }
     else if (/^\d+(\s*[,;\-\u2013]\s*\d+)+$/.test(inner)) { cited += 1; m.several += 1; }
   }
-  if (sentences(a) > 6) m.long = 1;
+  if (sentences(a) > most) m.long = 1;      // six, or eight where simpler words were asked for
   if (!cited) m.uncited = 1;
   m.term = termsUsed.length;
   return m;
@@ -203,9 +203,9 @@ export const counting = (s, env) => (s.feedback === 'on' || s.feedback === 'coun
 export const TOKEN = /^[0-9a-f]{32}$/;
 
 /* After an answer has been written in full. Returns the name the exchange is kept under, or '' if it is not kept. */
-export async function afterAnswer(env, s, { text, question, share, token, words, shown, termsUsed, rules, made }) {
+export async function afterAnswer(env, s, { text, question, share, token, words, shown, termsUsed, rules, made, most }) {
   if (!counting(s, env) || !String(text).trim()) return '';
-  const m = marks(text, shown, question, rules, termsUsed);
+  const m = marks(text, shown, question, rules, termsUsed, most);
   await book(env).count(new Date().toISOString().slice(0, 10), m);
   if (!share || !TOKEN.test(String(token)) || !offered(s, env) || m.care) return '';
   return book(env).keep({
