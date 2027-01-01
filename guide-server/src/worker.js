@@ -29,7 +29,7 @@ import { find, terms, label, plainer } from './search.js';
 import { Book, TOKEN, offered, counting, afterAnswer, feedback, slipPage, slips } from './feedback.js';
 export { Book };
 
-export const VERSION = '5';
+export const VERSION = '6';
 
 const SITE = 'https://thepeacepapers.one/';
 const CLAUDE_URL = 'https://api.anthropic.com/v1/messages';
@@ -221,7 +221,7 @@ export function plainly(asked) {
 }
 const SIMPLER_AGAIN = 'The visitor has read the earlier answer to this question and asks for it in simpler words.';
 const SIMPLER = 'The visitor asks for simple words.';
-const SIMPLER_HOW = ' Write for someone who has never read the papers. Give the main points only. Use everyday words and short sentences, one idea to a sentence, up to eight sentences. Say what a term means in place of the term, and do the same with the papers\u2019 own turns of phrase, such as \u201ctaken up\u201d. Use the same plain words for the same thing all through. Keep the numbers in square brackets, and still call a reading a reading.';
+const SIMPLER_HOW = ' Write for someone who has never read the papers. Give the main points only. Use everyday words and short sentences, one idea to a sentence, up to eight sentences. Say what a term means in place of the term, and do the same with the papers\u2019 own turns of phrase, such as \u201ctaken up\u201d. Use the same plain words for the same thing all through. Call a view a mistake only where the papers do: one part taken for the whole is incomplete. Keep the numbers in square brackets, and still call a reading a reading.';
 
 /* What Claude reads after the rules: the exchanges before, without their passages or their numbers, then the numbered
    passages for this question and the question itself; and, only if simpler words were asked for, one paragraph that says so. */
