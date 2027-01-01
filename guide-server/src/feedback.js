@@ -209,7 +209,7 @@ export async function afterAnswer(env, s, { text, question, share, token, words,
   await book(env).count(new Date().toISOString().slice(0, 10), m);
   if (!share || !TOKEN.test(String(token)) || !offered(s, env) || m.care) return '';
   return book(env).keep({
-    at: new Date().toISOString().slice(0, 16), who: await scramble('who|' + token), words: String(words || '').slice(0, 10),
+    at: new Date().toISOString().slice(0, 16), who: await scramble('who|' + token), words: String(words || '').slice(0, 11),
     q: String(question).slice(0, SIZE.question), a: String(text).slice(0, SIZE.answer),
     given: shown.map(g => String(g.where).slice(0, SIZE.label)), marks: named(m, termsUsed), made: String(made).slice(0, 200), rules: String(rules).split(/\s+/).length
   }, { keepDays: s.keepDays, most: KEEP_MOST });

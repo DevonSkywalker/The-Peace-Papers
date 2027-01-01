@@ -196,8 +196,8 @@ function readQuestion(data) {
   }
   /* The switch: on only if the page says so and sends the token its browser made. */
   const share = data.share === true && typeof data.id === 'string' && TOKEN.test(data.id);
-  /* Which wording of the switch the visitor was shown (its date), so that it can be said what they agreed to. */
-  const words = typeof data.words === 'string' && /^\d{4}-\d\d-\d\d$/.test(data.words) ? data.words : '';
+  /* Which wording of the switch the visitor was shown (its date, with a letter for a second one that day), so that it can be said what they agreed to. */
+  const words = typeof data.words === 'string' && /^\d{4}-\d\d-\d\d[a-z]?$/.test(data.words) ? data.words : '';
   return { question, earlier, share, token: share ? data.id : '', words };
 }
 

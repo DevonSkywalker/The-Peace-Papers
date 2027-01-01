@@ -169,7 +169,7 @@ h1{margin:0 0 14px;font:700 clamp(40px,11.5vw,62px)/1.02 var(--display);letter-s
         <label for="share-on">Keep my questions to help improve this guide</label>
         <span class="switch"><input type="checkbox" id="share-on" role="switch" aria-describedby="share-text"><i aria-hidden="true"></i></span>
       </div>
-      <p id="share-text"><span class="state" id="share-state">Off.</span> With this on, this website keeps your questions and this guide’s answers for <span class="keep-days">90</span> days, to find and mend this guide’s mistakes. Devon Summerhayes, the author, reads them and may give copies to Claude for that work. You can turn it off, or delete what you sent from this website, at any time. Write nothing private. Only for people aged 18 or over. <a href="#keeps-full" id="more-keeps">What is kept, in full</a></p>
+      <p id="share-text"><span class="state" id="share-state">Off.</span> With this on, this website keeps your questions and this guide’s answers for <span class="keep-days">90</span> days, to help improve the experience, with clearer and more accurate answers. Devon Summerhayes, the author, reads them and may give copies to Claude for that work. You can turn it off, or delete what you sent from this website, at any time. Write nothing private. Only for people aged 18 or over. <a href="#keeps-full" id="more-keeps">What is kept, in full</a></p>
       <button class="linkish" id="forget" type="button" hidden>Delete what I sent</button>
       <span class="forgot" id="forgot" role="status"></span>
     </div>
@@ -189,19 +189,19 @@ h1{margin:0 0 14px;font:700 clamp(40px,11.5vw,62px)/1.02 var(--display);letter-s
 <footer class="foot">
   <p><strong>This guide can be wrong.</strong> The papers are the source. Open the section it names and check.</p>
   <p><strong>It is not a health service</strong> and gives no medical advice. If a life is at risk, call 999. For urgent mental health help in the UK, call 111 and choose the mental health option, or call Samaritans on 116 123.</p>
-  <p><strong>What happens to your question.</strong> It is sent to Anthropic, the company that makes Claude, to write the answer. Anthropic keeps it for 30 days for safety checks, then deletes it unless its safety systems flagged it or the law requires otherwise. <span id="keeps-off">This website keeps no questions and no answers.</span><span id="keeps-counts" hidden>This website keeps no questions and no answers. Each day it counts the mistakes a script can spot in this guide’s answers, as numbers with no words.</span><span id="keeps-on" hidden>This website keeps no questions and no answers unless you turn on “Keep my questions to help improve this guide”. Each day it counts the mistakes a script can spot in this guide’s answers, as numbers with no words.</span> <a href="https://support.claude.com/articles/15425996-data-retention-practices-for-covered-models/">Anthropic's page on what it keeps</a></p>
+  <p><strong>What happens to your question.</strong> It is sent to Anthropic, the company that makes Claude, to write the answer. Anthropic keeps it for 30 days for safety checks, then deletes it unless its safety systems flagged it or the law requires otherwise. <span id="keeps-off">This website keeps no questions and no answers.</span><span id="keeps-counts" hidden>This website keeps no questions and no answers. Each day a script checks this guide’s answers and keeps how many could be improved, as numbers with no words.</span><span id="keeps-on" hidden>This website keeps no questions and no answers unless you turn on “Keep my questions to help improve this guide”. Each day a script checks this guide’s answers and keeps how many could be improved, as numbers with no words.</span> <a href="https://support.claude.com/articles/15425996-data-retention-practices-for-covered-models/">Anthropic's page on what it keeps</a></p>
   <p><strong>How many questions.</strong> Each visitor can ask up to <span class="per-day">10</span> questions a day. To keep to that, this website counts the questions from each internet connection, against a scrambled form of its address, and deletes the count when the day ends.</p>
   <details class="full" id="keeps-full" hidden>
     <summary>What this website keeps, in full</summary>
     <div>
       <p><b>Who keeps it.</b> Devon Summerhayes, the author of the papers and of this website. The <a href="./#about">About section</a> says how to reach him.</p>
-      <p><b>What, and why.</b> Only if you turn the switch on: your questions, this guide’s answers, the names of the passages this guide was given, the time, and a line you may add with “This answer was wrong”. They are used for one thing: to find and mend this guide’s mistakes. Nothing is kept of an exchange in which this guide gives a helpline.</p>
+      <p><b>What, and why.</b> Only if you turn the switch on: your questions, this guide’s answers, the names of the passages this guide was given, the time, and a line you may add with “This answer was wrong”. They are used for one thing: to help improve the experience, with clearer and more accurate answers. Nothing is kept of an exchange in which this guide gives a helpline.</p>
       <p><b>On what ground.</b> Your consent, given by turning the switch on. Leaving it off changes nothing about the answers you get.</p>
-      <p><b>Who else handles it.</b> Cloudflare stores it, as the company that runs this guide’s server. The author may give copies to Claude, Anthropic’s AI model, to help find the mistakes. Both companies may handle it outside the United Kingdom, including in the United States.</p>
+      <p><b>Who else handles it.</b> Cloudflare stores it, as the company that runs this guide’s server. The author may give copies to Claude, Anthropic’s AI model, to help improve the answers. Both companies may handle it outside the United Kingdom, including in the United States.</p>
       <p><b>How long.</b> <span class="keep-days">90</span> days on this website. Then it is deleted. A copy given to Claude stays in the author’s own Claude account until he deletes it.</p>
       <p><b>In your browser.</b> When you turn the switch on, your browser keeps one random code, so that “Delete what I sent” can find what you sent. Deleting removes the code too.</p>
       <p><b>Your choices.</b> Turn the switch off at any time. “Delete what I sent” removes what this browser sent to this website. For a copy already given to Claude, ask the author. You can also ask him to show or correct what is kept from you, and you can complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner’s Office</a>.</p>
-      <p><b>Numbers.</b> For every answer, with the switch on or off, a script looks for mistakes it can spot, such as a quotation that is not word for word. The website keeps how many it saw each day, as numbers, with no words and nothing about who asked.</p>
+      <p><b>Numbers.</b> For every answer, with the switch on or off, a script looks for what could be improved, such as a quotation that is not word for word. The website keeps how many it saw each day, as numbers, with no words and nothing about who asked.</p>
     </div>
   </details>
   <p><a href="./#essays">Read the papers</a></p>
@@ -239,7 +239,7 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 
 let ctl = null;
 const FEEDBACK = API.replace(/\/api\/ask$/, "/api/feedback");
-const WORDS = "2027-01-01";   /* the date of the wording shown at the switch */
+const WORDS = "2027-01-01b";   /* the date of the wording shown at the switch */
 const memory = {
   get() { try { return localStorage.getItem("ask.token") || ""; } catch (e) { return ""; } },
   set(v) { try { localStorage.setItem("ask.token", v); } catch (e) { /* then it lasts for this visit only */ } },
