@@ -4,7 +4,7 @@
 
   Run from the top of the repository:
     ALLOWED_ORIGINS="http://127.0.0.1:8850" node --import ./guide-server/tests/register.mjs guide-server/tests/local.mjs
-  MODE chooses what the stand-in does: answers (the default), slow, busy, paused, setup, off, care (a reply that gives a helpline).
+  MODE chooses what the stand-in does: answers (the default), slow, busy, paused, setup, off, care (a reply that gives a helpline), night (a reply that cites a passage and gives the line on 111 at night).
   FEEDBACK is off here, as on the website, unless set otherwise; the passphrase below is for the checks on this machine and for nothing else.
 */
 import http from 'node:http';
@@ -50,7 +50,7 @@ if (!process.env.REAL) {
     if (mode === 'busy') return refuse(529, { type: 'overloaded_error', message: 'stand-in' });
     if (mode === 'paused') return refuse(400, { type: 'invalid_request_error', message: 'You have reached your specified API usage limits.' });
     if (mode === 'setup') return refuse(401, { type: 'authentication_error', message: 'stand-in' });
-    const n = lastGiven(asked), FULL = mode === 'care' ? 'I am an AI and cannot keep you safe, and I am glad you wrote. If you might act on these thoughts, call 999 now. You can call Samaritans on 116 123 at any hour.' : BASE + (n > 4 ? ' The last thing given can be opened as well [' + n + '].' : '');
+    const n = lastGiven(asked), FULL = mode === 'care' ? 'I am an AI and cannot keep you safe, and I am glad you wrote. If you might act on these thoughts, call 999 now. You can call Samaritans on 116 123 at any hour.' : mode === 'night' ? 'That sounds frightening. The papers mean something else by presence [1]. A GP is a good place to start. For help at night, call 111 and choose the mental health option.' : BASE + (n > 4 ? ' The last thing given can be opened as well [' + n + '].' : '');
     const pieces = FULL.match(/.{1,36}/g), enc = new TextEncoder(), wait = mode === 'slow' ? 400 : 25;
     const ev = e => enc.encode('event: ' + e.type + '\ndata: ' + JSON.stringify(e) + '\n\n');
     const body = new ReadableStream({

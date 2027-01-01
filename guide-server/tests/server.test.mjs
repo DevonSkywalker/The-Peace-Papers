@@ -275,6 +275,9 @@ await test('answers again in simpler words from the same passages, and leaves ev
   for (const other of ['What does harsh parenting do to a child?', 'I can’t get over my loss', 'Is the witness simply consciousness?']) { const out = await lines(await post({ question: other }, { env })); assert.equal(out[0].simple, undefined, other); assert.ok(JSON.parse(calls.at(-1).init.body).messages[0].content.endsWith('\n\nQuestion: ' + other), other); }
   const care = [{ q: 'I feel like there is no point any more', a: 'You deserve help right now. Call Samaritans on 116 123.' }]; await (await post({ question: 'Can you say that more simply?', earlier: care }, { env })).text();
   assert.ok(JSON.parse(calls.at(-1).init.body).messages.at(-1).content.endsWith('\n\nQuestion: Can you say that more simply?'), 'after a helpline the visitor’s own words go as they are');
+  const night = [{ q: 'I feel a presence in my room at night', a: 'That sounds frightening. For help at night, call 111 and choose the mental health option.' }]; await (await post({ question: 'Can you say that more simply?', earlier: night }, { env })).text();
+  assert.ok(JSON.parse(calls.at(-1).init.body).messages.at(-1).content.endsWith('\n\nQuestion: Can you say that more simply?'), 'the same after the line on 111 at night');
+  assert.ok(RULES.includes('If the visitor is frightened by a presence at night, give this UK line too: “For help at night, call 111 and choose the mental health option.”'));
 });
 
 await test('keeps only a count: no address, no question, no answer', async () => {

@@ -50,6 +50,8 @@ const reply = (text, stop = 'end_turn') => sse([
 const PLAIN_ANSWER = 'The papers describe the witness as always present [1]. It is taken up or discovered, never gained [2].';
 const SLIPPED = 'The papers call this "a phrase that stands in no passage at all" [1]. Two agree [2, 3]. One more [77].';
 const CARE = 'I am an AI and cannot keep you safe. If you might act on these thoughts, call 999 now. You can call Samaritans on 116 123 at any hour.';
+const NIGHT = 'That sounds frightening. A GP is a good place to start. For help at night, call 111 and choose the mental health option. When paper I speaks of presence it means something else [1].';
+const DANGER = 'If someone may really be in your home, call 999. Paper I means something else by presence [1].';
 let next = PLAIN_ANSWER, stopWith = 'end_turn', logged = [];
 globalThis.fetch = async () => new Response(reply(next, stopWith), { status: 200, headers: { 'content-type': 'text/event-stream' } });
 for (const k of ['log', 'info', 'warn', 'error', 'debug']) { console['_' + k] = console[k]; console[k] = (...a) => logged.push(a.join(' ')); }
@@ -61,6 +63,7 @@ const last = async res => (await lines(res)).pop();
 const status = async env => (await worker.fetch(new Request(API), env)).json();
 const tell = (env, body, origin = SITE) => worker.fetch(new Request(FEEDBACK, { method: 'POST', headers: { 'content-type': 'application/json', ...(origin ? { Origin: origin } : {}) }, body: JSON.stringify(body) }), env);
 const slips = (env, body, { ip = '198.51.100.9', origin = HOST } = {}) => worker.fetch(new Request(SLIPS, { method: 'POST', headers: { 'content-type': 'application/json', ...(origin ? { Origin: origin } : {}), 'CF-Connecting-IP': ip }, body: JSON.stringify(body) }), env);
+const stampNow = () => String(Date.now()).padStart(15, '0');
 const kept = store => [...store.map.keys()].filter(k => k.startsWith('k:'));
 const everything = store => JSON.stringify([...store.map.entries()]);
 
@@ -75,6 +78,8 @@ await test('marks what a script can see in an answer, and nothing it cannot', as
   assert.equal(marks('One. Two. Three. Four. Five. Six [1].', given, 'q', RULES).long, 0);
   assert.equal(marks('The passages found do not cover that.', given, 'q', RULES).uncited, 1);
   assert.deepEqual(marks(CARE + ' One. Two. Three. Four. Five. Six. Seven.', given, 'q', RULES), { quote: 0, number: 0, several: 0, long: 0, uncited: 0, term: 0, care: 1 });
+  for (const text of [NIGHT, DANGER]) assert.deepEqual(marks(text, given, 'q', RULES), { quote: 0, number: 0, several: 0, long: 0, uncited: 0, term: 0, care: 1 }, text);
+  assert.equal(marks('It was tried with 1111 people and 9990 answers [1].', given, 'q', RULES).care, 0);      // a longer number is not a helpline
   assert.equal(sentences('Dr. Smith et al. found it [2]. It held, e.g. in one study. "Is it so?" Yes.'), 4);
   assert.equal(Object.keys(MARKS).join(), Object.keys(clean).join());
 });
@@ -175,6 +180,8 @@ await test('never keeps an exchange in which the guide gave a helpline', async (
   assert.equal(kept(store).length, 0);
   assert.deepEqual(store.map.get('c:' + TODAY), { answers: 1, care: 1 });
   assert.ok(!everything(store).includes('no point'));
+  for (const text of [NIGHT, DANGER]) { next = text; assert.deepEqual(await last(await ask(env, { question: 'I feel a presence in my room at night', share: true, id: TOKEN })), { done: true, stop: 'end_turn' }); }
+  assert.equal(kept(store).length, 0); assert.deepEqual(store.map.get('c:' + TODAY), { answers: 3, care: 3 }); assert.ok(!everything(store).includes('a presence'));
 });
 
 await test('takes "This answer was wrong" only from the browser that sent the exchange', async () => {
@@ -230,6 +237,8 @@ await test('deletes what has had its days, and the oldest beyond the most held',
   for (let i = 0; i < 5; i++) await store.put('k:' + String(1000 + i).padStart(15, '0') + 'aaaaaaaa', { who: 'w', q: 'old ' + i, a: 'a', marks: [] });
   assert.equal(await book.tidy({ keepDays: 100000, most: 3 }, 2000), 3);
   assert.deepEqual(kept(store).map(k => store.map.get(k).q), ['old 2', 'old 3', 'old 4']);
+  await store.put('k:' + stampNow() + 'bbbbbbbb', { who: 'w', q: 'kept before the pattern was widened', a: NIGHT, marks: [] }); await store.put('k:' + stampNow() + 'cccccccc', { who: 'w', q: 'an ordinary one', a: PLAIN_ANSWER, marks: [] });
+  await book.tidy(limit); assert.deepEqual(kept(store).map(k => store.map.get(k).q).filter(q => !q.startsWith('old')), ['an ordinary one']);      // an exchange with a helpline does not stay
   await store.put('c:2020-01-01', { answers: 1 }); await store.put('m:2020-01-01', 3);
   await book.tidy(limit);
   assert.ok(!store.map.has('c:2020-01-01') && !store.map.has('m:2020-01-01'));

@@ -343,7 +343,7 @@ function keptLine(card, turn) {
 
 /* Under an answer that rests on the papers: the same again in simpler words. Not under a reply that gives a helpline, an answer
    that was broken off, or one that is already in simpler words. The server asks with the same passages; it counts as a question. */
-const HELPLINE = /\b999\b|\b116 123\b|\b85258\b|\b0800 1111\b/;
+const HELPLINE = /\b111\b|\b999\b|\b116 123\b|\b85258\b|\b0800 1111\b/;
 function simplerButton(card, turn) {
   const b = el("button", "simpler", "Explain more simply"); b.type = "button";
   b.addEventListener("click", async () => { const done = await ask(turn.q, turn); if (done && done.a && !done.note) b.remove(); });

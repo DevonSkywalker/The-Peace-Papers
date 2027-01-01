@@ -29,7 +29,7 @@ import { find, terms, label, plainer } from './search.js';
 import { Book, TOKEN, offered, counting, afterAnswer, feedback, slipPage, slips } from './feedback.js';
 export { Book };
 
-export const VERSION = '6';
+export const VERSION = '7';
 
 const SITE = 'https://thepeacepapers.one/';
 const CLAUDE_URL = 'https://api.anthropic.com/v1/messages';
@@ -207,7 +207,7 @@ function readQuestion(data) {
 /* Simpler words: asked for with the page's button, or in the visitor's own words (search.js, plainer). What is looked for is then
    the question without those words; if they name nothing to look for, the question before is the one meant. Either way the
    passages are those that question had, so that the simpler answer stands on the same ground. `again`: it was answered before. */
-const HELPLINE = /\b999\b|\b116 123\b|\b85258\b|\b0800 1111\b/;
+const HELPLINE = /\b111\b|\b999\b|\b116 123\b|\b85258\b|\b0800 1111\b/;
 export function plainly(asked) {
   const past = asked.earlier.map(e => e.q);
   const said = asked.simple ? { simple: true, rest: asked.question } : plainer(asked.question);

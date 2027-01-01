@@ -52,7 +52,7 @@ export const MARKS = {
   term: 'a term whose explanation was not sent to the guide',
   care: 'a helpline was given'
 };
-const HELP = /\b116 123\b|\b85258\b|\b0800 1111\b|\bSamaritans\b|\bChildline\b/i;
+const HELP = /\b111\b|\b999\b|\b116 123\b|\b85258\b|\b0800 1111\b|\bSamaritans\b|\bChildline\b/i;
 const even = t => String(t).replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
 
 export function sentences(text) {
@@ -119,9 +119,10 @@ export class Book extends DurableObject {
 
   /* Deletes what is older than the days allowed, and the oldest beyond the most held. */
   async tidy(limit, now = Date.now()) {
-    const keys = [...(await this.ctx.storage.list({ prefix: 'k:' })).keys()].sort();
+    const all = await this.ctx.storage.list({ prefix: 'k:' }), keys = [...all.keys()].sort();
     const cut = 'k:' + stamp(now - limit.keepDays * 86400000);
-    const gone = keys.filter(k => k < cut), left = keys.filter(k => k >= cut);
+    const out = k => k < cut || HELP.test(String((all.get(k) || {}).a || ''));      // and any exchange with a helpline kept before 111 and 999 were counted as one (1 January 2027)
+    const gone = keys.filter(out), left = keys.filter(k => !out(k));
     while (left.length > limit.most) gone.push(left.shift());
     const old = 'c:' + new Date(now - COUNT_DAYS * 86400000).toISOString().slice(0, 10);
     for (const k of (await this.ctx.storage.list({ prefix: 'c:' })).keys()) if (k < old) gone.push(k);
