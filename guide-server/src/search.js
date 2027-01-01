@@ -19,6 +19,8 @@ const STOP = new Set(('a an and are as at be been being but by can could did do 
 const ALSO = {
   god: ['religion', 'faith', 'primorphism', 'religiosity'], religion: ['faith', 'religiosity', 'primorphism'], religious: ['faith', 'religiosity', 'primorphism'],
   spiritual: ['witness', 'awakening', 'faith'], soul: ['witness', 'consciousness'], spirit: ['witness', 'primal'],
+  superstitious: ['superstition'], luck: ['superstition'], lucky: ['superstition', 'luck'], unlucky: ['superstition', 'luck'], omen: ['superstition', 'luck'],
+  jinx: ['superstition', 'luck'], curse: ['superstition', 'luck'], curs: ['superstition', 'luck'], magic: ['superstition', 'magical'],
   ai: ['artificial', 'intelligence', 'machine', 'system'], robot: ['artificial', 'machine'], chatbot: ['artificial', 'machine', 'system'],
   meditation: ['centring', 'practice', 'minute', 'decentering'], mindfulness: ['decentering', 'centring', 'practice'],
   war: ['conflict', 'group', 'peace'], violence: ['harm', 'aggression', 'conflict'], enemy: ['outgroup', 'group', 'licensed', 'target'],
