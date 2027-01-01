@@ -250,8 +250,9 @@ await test('opens the slip book only to the passphrase, and slows guessing', asy
   assert.equal((await worker.fetch(new Request(SLIPS), env)).status, 405);
   assert.equal((await slips(env, { pass: PASS, do: 'read' }, { origin: SITE })).status, 403);                                   // not from the public site
   assert.equal((await slips(env, { do: 'read' })).status, 400);
-  const wrong = await slips(env, { pass: PASS + ' ', do: 'read' });
+  const wrong = await slips(env, { pass: PASS + ' x', do: 'read' });
   assert.equal(wrong.status, 403); assert.deepEqual(await wrong.json(), { error: 'pass' });
+  assert.equal((await slips(env, { pass: '  A Passphrase for  the tests ONLY ', do: 'read' })).status, 200);                    // as a phone's keyboard may type it
   const good = await slips(env, { pass: PASS, do: 'read' });
   assert.equal(good.status, 200);
   const book = await good.json();
