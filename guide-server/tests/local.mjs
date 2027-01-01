@@ -4,10 +4,11 @@
 
   Run from the top of the repository:
     ALLOWED_ORIGINS="http://127.0.0.1:8850" node --import ./guide-server/tests/register.mjs guide-server/tests/local.mjs
-  MODE chooses what the stand-in does: answers (the default), slow, busy, paused, setup, off.
+  MODE chooses what the stand-in does: answers (the default), slow, busy, paused, setup, off, care (a reply that gives a helpline).
+  FEEDBACK is off here, as on the website, unless set otherwise; the passphrase below is for the checks on this machine and for nothing else.
 */
 import http from 'node:http';
-import worker, { Meter } from '../src/worker.js';
+import worker, { Meter, Book } from '../src/worker.js';
 
 const port = Number(process.env.PORT || 8851);
 const mode = process.env.MODE || 'answers';
@@ -16,12 +17,19 @@ function fakeStorage() {
   return {
     async get(k) { return structuredClone(map.get(k)); },
     async put(a, b) { if (typeof a === 'string') map.set(a, structuredClone(b)); else for (const [k, v] of Object.entries(a)) map.set(k, structuredClone(v)); },
-    async deleteAll() { map.clear(); }
+    async deleteAll() { map.clear(); },
+    async delete(k) { for (const key of Array.isArray(k) ? k : [k]) map.delete(key); },
+    async list({ prefix = '' } = {}) { return new Map([...map.entries()].filter(([k]) => k.startsWith(prefix)).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, structuredClone(v)])); },
+    async getAlarm() { return this.alarm || null; }, async setAlarm(when) { this.alarm = when; }
   };
 }
 const meter = new Meter({ storage: fakeStorage() }, {});
+const book = new Book({ storage: fakeStorage() }, {});   // the slip book's store, on this machine only
 const env = {
   METER: { idFromName: n => n, get: () => meter },
+  BOOK: { idFromName: n => n, get: () => book },
+  FEEDBACK: process.env.FEEDBACK === undefined ? 'off' : process.env.FEEDBACK,
+  ...(process.env.NO_PASS ? {} : { SLIP_PASSPHRASE: 'a passphrase for the checks only' }),
   ...(mode === 'off' ? {} : { ANTHROPIC_API_KEY: 'local-stand-in' }),
   ...Object.fromEntries(['MODEL', 'EFFORT', 'MAX_TOKENS', 'PER_MINUTE', 'PER_DAY', 'ALL_PER_DAY', 'ALLOWED_ORIGINS'].filter(k => process.env[k] !== undefined).map(k => [k, process.env[k]]))
 };
@@ -42,7 +50,7 @@ if (!process.env.REAL) {
     if (mode === 'busy') return refuse(529, { type: 'overloaded_error', message: 'stand-in' });
     if (mode === 'paused') return refuse(400, { type: 'invalid_request_error', message: 'You have reached your specified API usage limits.' });
     if (mode === 'setup') return refuse(401, { type: 'authentication_error', message: 'stand-in' });
-    const n = lastGiven(asked), FULL = BASE + (n > 4 ? ' The last thing given can be opened as well [' + n + '].' : '');
+    const n = lastGiven(asked), FULL = mode === 'care' ? 'I am an AI and cannot keep you safe, and I am glad you wrote. If you might act on these thoughts, call 999 now. You can call Samaritans on 116 123 at any hour.' : BASE + (n > 4 ? ' The last thing given can be opened as well [' + n + '].' : '');
     const pieces = FULL.match(/.{1,36}/g), enc = new TextEncoder(), wait = mode === 'slow' ? 400 : 25;
     const ev = e => enc.encode('event: ' + e.type + '\ndata: ' + JSON.stringify(e) + '\n\n');
     const body = new ReadableStream({

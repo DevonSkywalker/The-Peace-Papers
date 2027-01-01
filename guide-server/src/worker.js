@@ -10,8 +10,12 @@
     If Claude cannot answer (the guide is off, busy or at a limit) the page is still sent the passages found.
   - Takes questions only from the website's own addresses (ALLOWED_ORIGINS).
   - Caps how much one visitor, and all visitors together, can ask in a day.
-  - Stores no questions and no answers, and writes none to its logs. The only thing it keeps is a count of questions
-    for the day, against a scrambled form of the visitor's address that is thrown away at midnight (UTC).
+  - Writes no question and no answer to its logs. For the caps it keeps a count of questions for the day, against a
+    scrambled form of the visitor's address that is thrown away at midnight (UTC).
+  - What else it keeps depends on the setting FEEDBACK and is set out in feedback.js: nothing ("off"); a line of numbers
+    a day, with no words ("counts"); or, as well, for a visitor who turns on the switch on the page, their questions
+    and the guide's answers for KEEP_DAYS days ("on"). Two more addresses serve that: /api/feedback, for the page, and
+    /slips with /api/slips, the private slip book behind the secret SLIP_PASSPHRASE.
 
   Settings live in wrangler.jsonc ("vars"), at the top of the repository. The key is a secret named
   ANTHROPIC_API_KEY, set in the Cloudflare dashboard and never written in this repository.
@@ -20,8 +24,10 @@ import { DurableObject } from 'cloudflare:workers';
 import { RULES } from './rules.js';
 import { MADE, SOURCES, PASSAGES, INDEX } from './data.js';
 import { find, terms, label } from './search.js';
+import { Book, TOKEN, offered, counting, afterAnswer, feedback, slipPage, slips } from './feedback.js';
+export { Book };
 
-export const VERSION = '1';
+export const VERSION = '2';
 
 const SITE = 'https://thepeacepapers.one/';
 const CLAUDE_URL = 'https://api.anthropic.com/v1/messages';
@@ -29,7 +35,7 @@ const CLAUDE_VERSION = '2026-10-21';
 const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'];
 const FALLBACK = {
   MODEL: 'claude-fable-5-2', EFFORT: 'medium', MAX_TOKENS: 3000, PER_MINUTE: 4, PER_DAY: 10, ALL_PER_DAY: 30,
-  ALLOWED_ORIGINS: 'https://thepeacepapers.one,https://www.thepeacepapers.one'
+  ALLOWED_ORIGINS: 'https://thepeacepapers.one,https://www.thepeacepapers.one', FEEDBACK: 'off', KEEP_DAYS: 90
 };
 /* How much one request may carry: a question, and the two exchanges before it (without their passages). */
 const SIZE = { question: 600, earlier: 2, earlierAnswer: 4000, bodyBytes: 24000 };
@@ -53,6 +59,9 @@ function settings(env) {
     perMinute: whole(env.PER_MINUTE, FALLBACK.PER_MINUTE, 1, 120),
     perDay: whole(env.PER_DAY, FALLBACK.PER_DAY, 1, 5000),
     allPerDay: whole(env.ALL_PER_DAY, FALLBACK.ALL_PER_DAY, 1, 1000000),
+    feedback: ['on', 'counts'].includes(String(env.FEEDBACK || '').trim().toLowerCase()) ? String(env.FEEDBACK).trim().toLowerCase() : FALLBACK.FEEDBACK,
+    pass: typeof env.SLIP_PASSPHRASE === 'string' ? env.SLIP_PASSPHRASE.trim() : '',
+    keepDays: whole(env.KEEP_DAYS, FALLBACK.KEEP_DAYS, 1, 365),
     origins: String(env.ALLOWED_ORIGINS === undefined ? FALLBACK.ALLOWED_ORIGINS : env.ALLOWED_ORIGINS).split(',').map(s => s.trim().replace(/\/+$/, '')).filter(Boolean)
   };
 }
@@ -69,15 +78,24 @@ function caller(request, s) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname !== '/api/ask') return json({ error: 'not_found' }, 404);
     const s = settings(env);
+    if (url.pathname === '/slips') return slipPage(request);
+    if (url.pathname === '/api/slips') {
+      try { return await slips(request, env, s, url.origin); } catch (e) { return json({ error: 'problem' }, 500); }
+    }
+    if (url.pathname !== '/api/ask' && url.pathname !== '/api/feedback') return json({ error: 'not_found' }, 404);
     const who = caller(request, s);
     if (!who.ok) return json({ error: 'origin' }, 403);
     if (request.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: { ...PLAIN, ...who.cors, 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
     }
+    if (url.pathname === '/api/feedback') {
+      try { return await feedback(request, env, s, who.cors); } catch (e) { return json({ error: 'problem' }, 500, who.cors); }
+    }
     if (request.method === 'GET') {
-      return json({ ok: true, guide: s.key && env.METER ? 'on' : 'off', version: VERSION, passages: PASSAGES.length, papers: MADE }, 200, who.cors);
+      /* "feedback" tells the page what to say of itself: "on" the switch is offered; "counts" only numbers are kept; "off" nothing. */
+      const mode = offered(s, env) ? 'on' : counting(s, env) ? 'counts' : 'off';
+      return json({ ok: true, guide: s.key && env.METER ? 'on' : 'off', version: VERSION, passages: PASSAGES.length, papers: MADE, feedback: mode, keep_days: s.keepDays }, 200, who.cors);
     }
     if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'GET, POST, OPTIONS', ...who.cors });
     try {
@@ -142,13 +160,20 @@ async function answer(request, env, s, cors) {
     const t = await trouble(upstream);
     return json({ error: t.error, p }, t.status, { ...(t.after ? { 'retry-after': t.after } : {}), ...cors });
   }
-  return new Response(relay(upstream.body, { p }), {
+  /* When the answer has been written in full: the counts, and the keeping for a visitor who turned the switch on
+     (feedback.js). The terms are found the way the search finds them, in the answer itself: an entry of the website's
+     list of words whose term the answer uses, though the entry was not among the things given. */
+  const after = text => afterAnswer(env, s, {
+    text, question: asked.question, share: asked.share, token: asked.token, words: asked.words, shown: p, rules: RULES, made: MADE,
+    termsUsed: terms('', [{ p: 'answer', i: -1, s: '', t: text }], DATA, { most: 60, words: 1e9 }).filter(e => !given.some(g => g.i === e.i)).map(e => e.s)
+  });
+  return new Response(relay(upstream.body, { p }, after), {
     status: 200,
     headers: { 'content-type': 'application/x-ndjson; charset=utf-8', ...PLAIN, 'cache-control': 'no-store, no-transform', ...cors }
   });
 }
 
-/* Checks what the page sent: a question, and at most the two exchanges before it. */
+/* Checks what the page sent: a question, at most the two exchanges before it, and whether the visitor's switch is on. */
 function readQuestion(data) {
   const bad = (error, status) => ({ error, status });
   if (!data || typeof data !== 'object' || Array.isArray(data)) return bad('bad_request', 400);
@@ -166,7 +191,11 @@ function readQuestion(data) {
       if (q && a) earlier.push({ q, a });
     }
   }
-  return { question, earlier };
+  /* The switch: on only if the page says so and sends the token its browser made. */
+  const share = data.share === true && typeof data.id === 'string' && TOKEN.test(data.id);
+  /* Which wording of the switch the visitor was shown (its date), so that it can be said what they agreed to. */
+  const words = typeof data.words === 'string' && /^\d{4}-\d\d-\d\d$/.test(data.words) ? data.words : '';
+  return { question, earlier, share, token: share ? data.id : '', words };
 }
 
 /* What Claude reads after the rules: the exchanges before, without their passages or their numbers, then the numbered
@@ -209,9 +238,11 @@ async function trouble(res) {
 }
 
 /* The page is sent small lines of JSON: first {"p":[...]} with the passages used, then {"t":"..."} for the words of
-   the reply as Claude writes them, then {"done":true,"stop":"..."} or {"error":"..."}. Claude's thinking is never passed on. */
-function relay(body, first) {
-  let rest = '', stop = '', failed = '';
+   the reply as Claude writes them, then {"done":true,"stop":"..."} or {"error":"..."}. Claude's thinking is never passed on.
+   If the exchange was kept for a visitor who turned the switch on, the last line also carries "kept", the name it is
+   kept under, so that the page can say so and offer "This answer was wrong". */
+function relay(body, first, after) {
+  let rest = '', stop = '', failed = '', whole = '';
   const send = (controller, o) => controller.enqueue(JSON.stringify(o) + '\n');
   const read = (controller, line) => {
     if (!line.startsWith('data:')) return;
@@ -219,7 +250,7 @@ function relay(body, first) {
     try { ev = JSON.parse(line.slice(5)); } catch (e) { return; }
     if (!ev || typeof ev !== 'object') return;
     if (ev.type === 'content_block_delta' && ev.delta && ev.delta.type === 'text_delta' && typeof ev.delta.text === 'string') {
-      if (ev.delta.text) send(controller, { t: ev.delta.text });
+      if (ev.delta.text) { whole += ev.delta.text; send(controller, { t: ev.delta.text }); }
     } else if (ev.type === 'message_delta' && ev.delta && typeof ev.delta.stop_reason === 'string') {
       stop = ev.delta.stop_reason;
     } else if (ev.type === 'error') {
@@ -235,9 +266,11 @@ function relay(body, first) {
       rest = parts.pop();
       for (const line of parts) read(controller, line);
     },
-    flush(controller) {
+    async flush(controller) {
       if (rest) read(controller, rest);
-      send(controller, failed ? { error: failed } : stop ? { done: true, stop } : { error: 'interrupted' });
+      let kept = '';
+      if (after && !failed && stop === 'end_turn') { try { kept = (await after(whole)) || ''; } catch (e) { kept = ''; } }
+      send(controller, failed ? { error: failed } : stop ? { done: true, stop, ...(kept ? { kept } : {}) } : { error: 'interrupted' });
     }
   });
   return body.pipeThrough(new TextDecoderStream()).pipeThrough(lines).pipeThrough(new TextEncoderStream());

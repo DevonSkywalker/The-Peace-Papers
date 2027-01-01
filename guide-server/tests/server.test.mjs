@@ -74,13 +74,13 @@ await test('says whether the guide is on, to a plain visit', async () => {
   fresh(); const { env } = envWith();
   const on = await worker.fetch(new Request(API), env);
   assert.equal(on.status, 200);
-  assert.deepEqual(await on.json(), { ok: true, guide: 'on', version: VERSION, passages: PASSAGES.length, papers: (await import('../src/data.js')).MADE });
+  assert.deepEqual(await on.json(), { ok: true, guide: 'on', version: VERSION, passages: PASSAGES.length, papers: (await import('../src/data.js')).MADE, feedback: 'off', keep_days: 90 });
   const off = await (await worker.fetch(new Request(API), { METER: env.METER })).json();
   assert.equal(off.guide, 'off');
   assert.equal(calls.length, 0);
 });
 
-await test('answers at one address only', async () => {
+await test('answers at its own addresses only', async () => {
   fresh(); const { env } = envWith();
   for (const path of ['/', '/api/', '/api/guide', '/api/ask/x', '/ask.html']) {
     const res = await worker.fetch(new Request('https://ask-the-papers.example.workers.dev' + path), env);

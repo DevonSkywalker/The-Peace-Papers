@@ -9,14 +9,18 @@
   // The counter that caps how many questions are asked in a day (see guide-server/src/worker.js, class Meter).
   "durable_objects": {
     "bindings": [
-      { "name": "METER", "class_name": "Meter" }
+      { "name": "METER", "class_name": "Meter" },
+      // The slip book: the daily counts and, for visitors who turn the switch on, their kept exchanges (feedback.js, class Book).
+      { "name": "BOOK", "class_name": "Book" }
     ]
   },
   "migrations": [
-    { "tag": "v1", "new_sqlite_classes": ["Meter"] }
+    { "tag": "v1", "new_sqlite_classes": ["Meter"] },
+    { "tag": "v2", "new_sqlite_classes": ["Book"] }
   ],
 
-  // No request logs are kept, so nothing about a visit is stored by this Worker.
+  // No request logs are kept. What the Worker itself keeps depends on FEEDBACK below and is set out in
+  // guide-server/src/feedback.js.
   "observability": { "enabled": false },
 
   // Settings that are not secret. The Claude API key is NOT here: it is a secret named
@@ -28,6 +32,9 @@
     "PER_MINUTE": "4",              // questions one visitor may ask in a minute
     "PER_DAY": "10",                // questions one visitor may ask in a day
     "ALL_PER_DAY": "30",            // questions all visitors together may ask in a day
-    "ALLOWED_ORIGINS": "https://thepeacepapers.one,https://www.thepeacepapers.one"   // the only pages that may ask
+    "ALLOWED_ORIGINS": "https://thepeacepapers.one,https://www.thepeacepapers.one",  // the only pages that may ask
+    "FEEDBACK": "off",              // off: nothing kept. counts: a line of numbers a day, no words. on: the counts and the visitor's switch
+    "KEEP_DAYS": "90"               // how long a kept exchange is held before it is deleted (the page says the same number)
+    // The slip book's passphrase is NOT here: it is a secret named SLIP_PASSPHRASE, added in the Cloudflare dashboard.
   }
 }
