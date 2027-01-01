@@ -29,7 +29,7 @@ import { find, terms, label, plainer } from './search.js';
 import { Book, TOKEN, offered, counting, afterAnswer, feedback, slipPage, slips } from './feedback.js';
 export { Book };
 
-export const VERSION = '4';
+export const VERSION = '5';
 
 const SITE = 'https://thepeacepapers.one/';
 const CLAUDE_URL = 'https://api.anthropic.com/v1/messages';
@@ -213,7 +213,8 @@ export function plainly(asked) {
   const said = asked.simple ? { simple: true, rest: asked.question } : plainer(asked.question);
   let k = past.length - 1;
   const care = k >= 0 && HELPLINE.test(asked.earlier[k].a);      // after a reply that gave a helpline nothing is rewritten: the guide reads the visitor's own words
-  if (!said.simple || care || (!said.rest && k < 0)) return { simple: false, again: false, q: asked.question, before: past[k] || '' };
+  if (!said.simple || care) return { simple: false, again: false, q: asked.question, before: past[k] || '' };
+  if (!said.rest && k < 0) return { simple: true, again: false, q: 'What are the papers about?', before: '' };      // "I don't understand" as the first words
   if (said.rest && said.rest !== past[k]) return { simple: true, again: false, q: said.rest, before: past[k] || '' };
   while (k > 0 && plainer(past[k]).simple && !plainer(past[k]).rest) k -= 1;      // "simpler please", and then "even simpler"
   return { simple: true, again: true, q: past[k], before: past[k - 1] || '' };

@@ -107,6 +107,18 @@ const GENERAL = new Set(tokens('summary summarise summarize summarised summarize
   'general generally topic subject content contents deal deals ' +
   'differ differs difference differences different compare compared comparison relate relates related relation connect connected connection link linked together fit fits versus'));
 
+/* A question about the papers as a whole ("What are the papers about?", "Explain the series"), and plain talk that names nothing
+   ("Hello", "What is this?", "Who are you?"). Neither holds a word to look for, and a first visitor is likely to begin with one of
+   them: the Unifying Paper, which speaks for the series, answers with its own opening. (Since 1 January 2027; before, nothing was found.) */
+const SERIES = /\b(?:peace papers|papers|essays|series|website|web site|site)\b/gi;
+const HELLO = new Set(tokens('hello hi hey hiya greetings thank thanks tldr ok okay yes yeah'));
+const OPENING = 'the Unifying Paper';
+function series(text) {
+  const t = String(text || ''), rest = t.replace(SERIES, ' ');
+  return rest !== t && !named(t).length && tokens(rest).every(w => GENERAL.has(w));
+}
+const talk = text => /[a-z]/i.test(text) && tokens(text).every(w => GENERAL.has(w) || HELLO.has(w));
+
 /*
   The passages for a question. `earlier` is what the visitor asked just before, so that "tell me more" still finds its subject.
   Returns the best passages in order, with no more than `perSection` from one section and about `words` words in all.
@@ -120,6 +132,7 @@ const GENERAL = new Set(tokens('summary summarise summarize summarised summarize
 export function find(question, data, index, options = {}) {
   const o = { most: 10, words: 2300, perSection: 3, earlier: '', ...options };
   const held = k => !!(data.sources && data.sources[k]);
+  if (held('UP') && series(question)) return find(OPENING, data, index, { ...options, earlier: '' });
   const papers = named(question).filter(held);
   const carried = papers.length ? [] : named(o.earlier).filter(held);
   if (papers.length) question = unnamed(question);
@@ -146,6 +159,7 @@ export function find(question, data, index, options = {}) {
   const order = [];
   for (let n = 0; n < index.n; n++) if (score[n] > 0) order.push(n);
   order.sort((x, y) => score[y] - score[x]);
+  if (!order.length && !papers.length && !carried.length && held('UP') && talk(question)) return find(OPENING, data, index, { ...options, earlier: '' });
   const picked = [], per = new Map(), taken = new Set();
   let words = 0;
   /* One passage into the answer's set, if there is room for it. `opening` passages are not held to the limit for one section. */
@@ -239,7 +253,7 @@ export function terms(question, hits, data, options = {}) {
   for (const p of data.passages) {
     if (p.p !== 'W' || have.has(p.i)) continue;
     const [how, flags, ordinary] = known(p.s);
-    const asked = new RegExp(how, p.s === 'The I' ? '' : 'i').test(String(question));
+    const asked = new RegExp(p.s === 'The I' ? '\\b[Tt]he I\\b' : how, p.s === 'The I' ? '' : 'i').test(String(question));
     const mark = new RegExp(how, flags + 'g');
     let uses = 0, weight = 0;
     texts.forEach((t, k) => {                                    // a term in the first passages counts for more: the answer leans on them
@@ -333,5 +347,5 @@ export function plainer(question) {
   for (const r of PLAINER) { const was = rest; rest = rest.replace(r, ' '); if (rest !== was) simple = true; }
   if (!simple) return { simple: false, rest: String(question || '') };
   rest = rest.replace(/\s+/g, ' ').replace(/\s+([.,;:!?])/g, '$1').replace(/^[\s.,;:!?]+/, '').trim();
-  return { simple: true, rest: tokens(rest).every(w => FILL.has(w)) && !named(rest).length ? '' : rest };
+  return { simple: true, rest: tokens(rest).every(w => FILL.has(w)) && !named(rest).length && !series(rest) ? '' : rest };
 }
