@@ -23,6 +23,11 @@ if (location.protocol === "http:" && /(^|\.)thepeacepapers\.one$/.test(location.
 <meta property="og:site_name" content="The Peace Papers">
 <meta property="og:locale" content="en_GB">
 <meta property="og:image" content="https://thepeacepapers.one/assets/og-image.jpg">
+<meta property="og:image:secure_url" content="https://thepeacepapers.one/assets/og-image.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Seven circles of different colours on a dark ground, each centred on the rims of its neighbours, with a triangle and a point of light in each: polycentric unity.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -217,15 +222,15 @@ const FOUND = " This is what the search found for your question.";
 const COPY = {
   setup: "This guide is not connected just now." + FOUND,
   paused: "This guide has answered all it can this month. It will be back next month." + FOUND,
-  busy: "This guide is busy. Try again in a minute." + FOUND,
-  minute: "That is a lot of questions in one minute. Wait a moment, then ask again.",
-  day: "You have reached today's number of questions. Come back tomorrow." + FOUND,
-  all: "This guide has answered all it can today. Come back tomorrow." + FOUND,
-  too_long: "That question is too long. Try a shorter one.",
+  busy: "This guide is busy. Please try again in a minute." + FOUND,
+  minute: "That is a lot of questions in one minute. Please wait a moment, then ask again.",
+  day: "You have reached today's number of questions. Please come back tomorrow." + FOUND,
+  all: "This guide has answered all it can today. Please come back tomorrow." + FOUND,
+  too_long: "That question is too long. Please try a shorter one.",
   origin: "This guide can only be asked from this website.",
-  unreachable: "This guide cannot be reached just now. Check your connection, then ask again.",
+  unreachable: "This guide cannot be reached just now. Please check your connection, then ask again.",
   interrupted: "The answer was interrupted. What is shown is what had been written.",
-  problem: "Something went wrong. Ask again when you are ready." + FOUND
+  problem: "Something went wrong. Please ask again when you are ready." + FOUND
 };
 
 const $ = id => document.getElementById(id);
@@ -334,7 +339,7 @@ function finish(view, turn) {
   const note = text => card.append(el("p", "note", text));
   if (turn.a) {
     const cited = showAnswer(answer, turn);
-    if (turn.note === "cut") note("The answer was cut short. Ask for less at a time.");
+    if (turn.note === "cut") note("The answer was cut short. Please ask for less at a time.");
     else if (turn.note === "stopped") note("Stopped.");
     else if (turn.note) note(COPY.interrupted);
     if (cited.length) showSources(card, "From the papers", cited, turn);
@@ -342,7 +347,7 @@ function finish(view, turn) {
     if (turn.kept) keptLine(card, turn);
   } else {
     answer.remove();
-    if (turn.note === "none") note("The search found nothing in the papers for that. Try other words.");
+    if (turn.note === "none") note("The search found nothing in the papers for that. Please try other words.");
     else if (turn.note === "stopped") note("Stopped.");
     else { note(COPY[turn.note] || COPY.problem); showSources(card, "What the search found", [1, 2, 3, 4, 5], turn); }
   }
@@ -425,7 +430,7 @@ $("forget").addEventListener("click", async () => {
     for (const t of turns) delete t.kept;
     if (!offered) $("share").hidden = true;
     $("forgot").textContent = "Deleted. This website now keeps nothing that this browser sent.";
-  } catch (e) { $("forgot").textContent = "That could not be deleted just now. Try again in a minute."; }
+  } catch (e) { $("forgot").textContent = "That could not be deleted just now. Please try again in a minute."; }
   $("forget").disabled = false;
 });
 
