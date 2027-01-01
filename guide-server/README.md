@@ -33,7 +33,7 @@ The Claude API key is a secret named `ANTHROPIC_API_KEY`. It is added in the Clo
 
 ## What the server keeps
 
-The server writes no logs. For the caps it keeps today's count of questions: one number for everyone, and one for each visitor against a scrambled form of their address. The scramble uses a random value that is made new each day, and everything from the day before is deleted at the first question of a new day (UTC).
+The server writes no logs. For the caps it keeps today's count of questions: one number for everyone, and one for each visitor against a scrambled form of their address. The scramble uses a random value that is made new each day, and all of it is deleted when the day ends (UTC). The page says so, and from the last three questions on it tells a visitor how many are left today.
 
 What else is kept depends on the setting `FEEDBACK`, which is now `on`. The page asks the server what it is set to and tells visitors what the website keeps accordingly. The settings are:
 

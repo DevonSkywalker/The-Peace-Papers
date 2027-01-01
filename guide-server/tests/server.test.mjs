@@ -26,7 +26,8 @@ function fakeStorage() {
     map,
     async get(k) { return structuredClone(map.get(k)); },
     async put(a, b) { if (typeof a === 'string') map.set(a, structuredClone(b)); else for (const [k, v] of Object.entries(a)) map.set(k, structuredClone(v)); },
-    async deleteAll() { map.clear(); }
+    async deleteAll() { map.clear(); },
+    alarm: null, async setAlarm(when) { this.alarm = when; }
   };
 }
 function envWith(extra = {}) {
@@ -74,7 +75,7 @@ await test('says whether the guide is on, to a plain visit', async () => {
   fresh(); const { env } = envWith();
   const on = await worker.fetch(new Request(API), env);
   assert.equal(on.status, 200);
-  assert.deepEqual(await on.json(), { ok: true, guide: 'on', version: VERSION, passages: PASSAGES.length, papers: (await import('../src/data.js')).MADE, feedback: 'off', keep_days: 90 });
+  assert.deepEqual(await on.json(), { ok: true, guide: 'on', version: VERSION, passages: PASSAGES.length, papers: (await import('../src/data.js')).MADE, feedback: 'off', keep_days: 90, per_day: 10 });
   const off = await (await worker.fetch(new Request(API), { METER: env.METER })).json();
   assert.equal(off.guide, 'off');
   assert.equal(calls.length, 0);
@@ -238,6 +239,28 @@ await test('caps one visitor by the minute and by the day, and all visitors by t
   assert.equal((await post({ question: 'What is the witness?' }, { env: c.env, ip: '203.0.113.2' })).status, 200);
   const all = await post({ question: 'What is the witness?' }, { env: c.env, ip: '203.0.113.3' }); assert.equal(all.status, 429); assert.equal((await all.json()).error, 'all');
   assert.equal(calls.length, 6, 'only the six questions let through were sent to Claude: the three turned away were not');
+});
+
+await test('says how many questions are left today, and deletes the count when the day ends', async () => {
+  fresh();
+  const a = envWith({ PER_MINUTE: '50', PER_DAY: '4', ALL_PER_DAY: '50' }), q = { question: 'What is the witness?' };
+  const left = [];
+  for (let i = 0; i < 4; i++) left.push((await lines(await post(q, { env: a.env })))[0].left);
+  assert.deepEqual(left, [3, 2, 1, 0]);
+  const over = await (await post(q, { env: a.env })).json(); assert.equal(over.error, 'day'); assert.equal(over.most, 4); assert.equal(over.left, undefined);
+  assert.equal((await lines(await post(q, { env: a.env, ip: '203.0.113.8' })))[0].left, 3, 'another visitor has a count of their own');
+  const b = envWith({ PER_MINUTE: '50', PER_DAY: '10', ALL_PER_DAY: '3' });
+  assert.equal((await lines(await post(q, { env: b.env, ip: '203.0.113.1' })))[0].left, 2, 'never more than all visitors have left together');
+  assert.equal((await lines(await post(q, { env: b.env, ip: '203.0.113.2' })))[0].left, 1);
+  const all = await (async () => { await (await post(q, { env: b.env })).text(); return (await post(q, { env: b.env })).json(); })(); assert.equal(all.error, 'all'); assert.equal(all.most, undefined);
+  claude = refusal(529, { type: 'overloaded_error', message: 'x' });
+  const c = envWith({ PER_MINUTE: '50' }); assert.equal((await (await post(q, { env: c.env })).json()).left, 9, 'a question that Claude could not answer is counted, and the page is told');
+  /* the day's end */
+  const today = new Date().toISOString().slice(0, 10), midnight = Date.parse(today + 'T00:00:00Z') + 86400000;
+  assert.ok(a.storage.alarm > midnight && a.storage.alarm <= midnight + 60000, 'the alarm is set for just after midnight, UTC');
+  await a.meter.alarm(); assert.ok(a.storage.map.size > 1, 'the count of the day that is running stays');
+  a.storage.map.set('book', { ...a.storage.map.get('book'), day: '2000-01-01' });
+  await a.meter.alarm(); assert.equal(a.storage.map.size, 0, 'the count of a day that has ended is deleted, with no one asking');
 });
 
 await test('keeps only a count: no address, no question, no answer', async () => {

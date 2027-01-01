@@ -190,6 +190,7 @@ h1{margin:0 0 14px;font:700 clamp(40px,11.5vw,62px)/1.02 var(--display);letter-s
   <p><strong>This guide can be wrong.</strong> The papers are the source. Open the section it names and check.</p>
   <p><strong>It is not a health service</strong> and gives no medical advice. If a life is at risk, call 999. For urgent mental health help in the UK, call 111 and choose the mental health option, or call Samaritans on 116 123.</p>
   <p><strong>What happens to your question.</strong> It is sent to Anthropic, the company that makes Claude, to write the answer. Anthropic keeps it for 30 days for safety checks, then deletes it unless its safety systems flagged it or the law requires otherwise. <span id="keeps-off">This website keeps no questions and no answers.</span><span id="keeps-counts" hidden>This website keeps no questions and no answers. Each day it counts the mistakes a script can spot in this guide’s answers, as numbers with no words.</span><span id="keeps-on" hidden>This website keeps no questions and no answers unless you turn on “Keep my questions to help improve this guide”. Each day it counts the mistakes a script can spot in this guide’s answers, as numbers with no words.</span> <a href="https://support.claude.com/articles/15425996-data-retention-practices-for-covered-models/">Anthropic's page on what it keeps</a></p>
+  <p><strong>How many questions.</strong> Each visitor can ask up to <span class="per-day">10</span> questions a day. To keep to that, this website counts the questions from each internet connection, against a scrambled form of its address, and deletes the count when the day ends.</p>
   <details class="full" id="keeps-full" hidden>
     <summary>What this website keeps, in full</summary>
     <div>
@@ -224,7 +225,7 @@ const COPY = {
   paused: "This guide has answered all it can this month. It will be back next month." + FOUND,
   busy: "This guide is busy. Please try again in a minute." + FOUND,
   minute: "That is a lot of questions in one minute. Please wait a moment, then ask again.",
-  day: "You have reached today's number of questions. Please come back tomorrow." + FOUND,
+  day: "You have reached today's limit of {most} questions. Please come back tomorrow." + FOUND,
   all: "This guide has answered all it can today. Please come back tomorrow." + FOUND,
   too_long: "That question is too long. Please try a shorter one.",
   origin: "This guide can only be asked from this website.",
@@ -251,6 +252,12 @@ const send = body => fetch(FEEDBACK, { method: "POST", headers: { "content-type"
 const turns = [];                              /* one per question: { q, a, p: the passages the server used, note } */
 
 function setStatus(text) { $("status").textContent = text; }
+/* How many questions are left today, said beside the Ask button from the last three on. The number comes from the server. */
+let perDay = 10;
+function sayLeft(turn) {
+  if (!Number.isInteger(turn.left) || turn.left > 3) return;
+  setStatus(turn.left === 0 ? "That was your last question for today. Please come back tomorrow." : turn.left + (turn.left === 1 ? " question" : " questions") + " left today.");
+}
 function setBusy(on) {
   $("ask").disabled = on; $("stop").hidden = !on;
   for (const chip of $("chips").children) chip.disabled = on;
@@ -349,7 +356,7 @@ function finish(view, turn) {
     answer.remove();
     if (turn.note === "none") note("The search found nothing in the papers for that. Please try other words.");
     else if (turn.note === "stopped") note("Stopped.");
-    else { note(COPY[turn.note] || COPY.problem); showSources(card, "What the search found", [1, 2, 3, 4, 5], turn); }
+    else { note((COPY[turn.note] || COPY.problem).replace("{most}", String(turn.most || perDay))); showSources(card, "What the search found", [1, 2, 3, 4, 5], turn); }
   }
 }
 
@@ -383,10 +390,12 @@ async function ask(text) {
       const said = await res.json();
       turn.p = passages(said && said.p);
       turn.note = said && said.none === true ? "none" : String((said && said.error) || "problem");
+      if (said && Number.isInteger(said.left)) turn.left = said.left;
+      if (said && Number.isInteger(said.most)) turn.most = said.most;
       ended = true;
     } else if (res.ok && res.body) {
       await readLines(res, o => {
-        if (Array.isArray(o.p)) turn.p = passages(o.p);
+        if (Array.isArray(o.p)) { turn.p = passages(o.p); if (Number.isInteger(o.left)) turn.left = o.left; }
         else if (typeof o.t === "string") { turn.a += o.t; view.answer.classList.remove("waiting"); view.answer.textContent = turn.a; }
         else if (o.done === true) { ended = true; if (o.stop === "max_tokens") turn.note = "cut"; if (typeof o.kept === "string") turn.kept = o.kept; }
         else if (typeof o.error === "string") { ended = true; turn.note = o.error; }
@@ -397,7 +406,7 @@ async function ask(text) {
     turn.note = ctl.signal.aborted ? "stopped" : (turn.a ? "interrupted" : "unreachable");
   }
   ctl = null; setBusy(false);
-  finish(view, turn);
+  finish(view, turn); sayLeft(turn);
   if (turn.p.length) again();                  /* the server has just answered: if the page had not reached it before, it asks again */
 }
 
@@ -460,6 +469,7 @@ function learn(s) {
   for (const m of ["off", "counts", "on"]) $("keeps-" + m).hidden = m !== mode;
   $("keeps-full").hidden = mode !== "on";
   if (s && Number.isInteger(s.keep_days)) for (const n of document.querySelectorAll(".keep-days")) n.textContent = String(s.keep_days);
+  if (s && Number.isInteger(s.per_day)) { perDay = s.per_day; for (const n of document.querySelectorAll(".per-day")) n.textContent = String(perDay); }
   /* A browser that sent something earlier can always delete it, even if the switch is no longer offered. */
   if (offered || token) { $("share").hidden = false; $("share").classList.toggle("only-delete", !offered); showState(); }
 }

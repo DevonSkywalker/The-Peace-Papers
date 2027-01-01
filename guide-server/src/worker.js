@@ -27,7 +27,7 @@ import { find, terms, label } from './search.js';
 import { Book, TOKEN, offered, counting, afterAnswer, feedback, slipPage, slips } from './feedback.js';
 export { Book };
 
-export const VERSION = '2';
+export const VERSION = '3';
 
 const SITE = 'https://thepeacepapers.one/';
 const CLAUDE_URL = 'https://api.anthropic.com/v1/messages';
@@ -95,7 +95,7 @@ export default {
     if (request.method === 'GET') {
       /* "feedback" tells the page what to say of itself: "on" the switch is offered; "counts" only numbers are kept; "off" nothing. */
       const mode = offered(s, env) ? 'on' : counting(s, env) ? 'counts' : 'off';
-      return json({ ok: true, guide: s.key && env.METER ? 'on' : 'off', version: VERSION, passages: PASSAGES.length, papers: MADE, feedback: mode, keep_days: s.keepDays }, 200, who.cors);
+      return json({ ok: true, guide: s.key && env.METER ? 'on' : 'off', version: VERSION, passages: PASSAGES.length, papers: MADE, feedback: mode, keep_days: s.keepDays, per_day: s.perDay }, 200, who.cors);
     }
     if (request.method !== 'POST') return json({ error: 'method' }, 405, { allow: 'GET, POST, OPTIONS', ...who.cors });
     try {
@@ -141,8 +141,11 @@ async function answer(request, env, s, cors) {
     return json({ error: 'busy', p }, 503, { 'retry-after': '30', ...cors });
   }
   if (!turn || !turn.ok) {
-    return json({ error: (turn && turn.why) || 'busy', p }, 429, { ...(turn && turn.retry ? { 'retry-after': String(turn.retry) } : {}), ...cors });
+    return json({ error: (turn && turn.why) || 'busy', p, ...(turn && turn.why === 'day' ? { most: s.perDay } : {}) }, 429, { ...(turn && turn.retry ? { 'retry-after': String(turn.retry) } : {}), ...cors });
   }
+
+  /* How many more questions this visitor may ask today: the page says so from the last three on. */
+  const left = Number.isInteger(turn.left) ? { left: turn.left } : {};
 
   const body = { model: s.model, max_tokens: s.maxTokens, stream: true, system: RULES, messages: turnsFor(asked, given) };
   if (s.effort) body.output_config = { effort: s.effort };
@@ -154,11 +157,11 @@ async function answer(request, env, s, cors) {
       body: JSON.stringify(body)
     });
   } catch (e) {
-    return json({ error: 'busy', p }, 502, cors);
+    return json({ error: 'busy', p, ...left }, 502, cors);
   }
   if (!upstream.ok || !upstream.body) {
     const t = await trouble(upstream);
-    return json({ error: t.error, p }, t.status, { ...(t.after ? { 'retry-after': t.after } : {}), ...cors });
+    return json({ error: t.error, p, ...left }, t.status, { ...(t.after ? { 'retry-after': t.after } : {}), ...cors });
   }
   /* When the answer has been written in full: the counts, and the keeping for a visitor who turned the switch on
      (feedback.js). The terms are found the way the search finds them, in the answer itself: an entry of the website's
@@ -167,7 +170,7 @@ async function answer(request, env, s, cors) {
     text, question: asked.question, share: asked.share, token: asked.token, words: asked.words, shown: p, rules: RULES, made: MADE,
     termsUsed: terms('', [{ p: 'answer', i: -1, s: '', t: text }], DATA, { most: 60, words: 1e9 }).filter(e => !given.some(g => g.i === e.i)).map(e => e.s)
   });
-  return new Response(relay(upstream.body, { p }, after), {
+  return new Response(relay(upstream.body, { p, ...left }, after), {
     status: 200,
     headers: { 'content-type': 'application/x-ndjson; charset=utf-8', ...PLAIN, 'cache-control': 'no-store, no-transform', ...cors }
   });
@@ -237,7 +240,7 @@ async function trouble(res) {
   return { error: 'problem', status: 502, after: '' };
 }
 
-/* The page is sent small lines of JSON: first {"p":[...]} with the passages used, then {"t":"..."} for the words of
+/* The page is sent small lines of JSON: first {"p":[...],"left":n} with the passages used and the questions left today, then {"t":"..."} for the words of
    the reply as Claude writes them, then {"done":true,"stop":"..."} or {"error":"..."}. Claude's thinking is never passed on.
    If the exchange was kept for a visitor who turned the switch on, the last line also carries "kept", the name it is
    kept under, so that the page can say so and offer "This answer was wrong". */
@@ -285,8 +288,9 @@ async function scramble(text) {
 /* The counter. One small store shared by every visitor (a Durable Object), so the caps hold however
    many copies of the Worker are running. It keeps, for today only: how many questions have been asked in
    all, and how many by each visitor. A visitor is kept as a scrambled form of their address, mixed with
-   a random value that is made new each day, so yesterday's and today's cannot be matched up. At the
-   first question of a new day (UTC) everything from the day before is deleted. */
+   a random value that is made new each day, so yesterday's and today's cannot be matched up. When the
+   day ends (UTC) all of it is deleted: by an alarm set with the day's first question, and, should the alarm
+   be late, by the first question of the new day. */
 export class Meter extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -302,6 +306,7 @@ export class Meter extends DurableObject {
       book = { day, salt: hex(crypto.getRandomValues(new Uint8Array(16))), all: 0 };
       await this.ctx.storage.put('book', book);
       this.fast.clear();
+      try { await this.ctx.storage.setAlarm(Date.parse(day + 'T00:00:00Z') + 86400000 + 1000); } catch (e) { /* then the next day's first question deletes it */ }
     }
     const who = 'v:' + (await scramble(book.salt + '|' + String(visitor)));
     const minute = Math.floor(now / 60000);
@@ -315,6 +320,14 @@ export class Meter extends DurableObject {
     await this.ctx.storage.put({ book, [who]: used + 1 });
     if (this.fast.size > 2000) for (const [k, v] of this.fast) if (v.minute !== minute) this.fast.delete(k);
     this.fast.set(who, { minute, n: inMinute + 1 });
-    return { ok: true, left: limit.perDay - used - 1 };
+    return { ok: true, left: Math.max(0, Math.min(limit.perDay - used - 1, limit.allPerDay - book.all)) };
+  }
+
+  /* Just after midnight (UTC): the day's count is deleted, unless a question of the new day has already begun a new one. */
+  async alarm() {
+    const book = await this.ctx.storage.get('book');
+    if (book && book.day === new Date().toISOString().slice(0, 10)) return;
+    await this.ctx.storage.deleteAll();
+    this.fast.clear();
   }
 }
