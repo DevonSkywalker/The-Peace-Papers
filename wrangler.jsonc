@@ -33,7 +33,7 @@
     "PER_DAY": "10",                // questions one visitor may ask in a day
     "ALL_PER_DAY": "30",            // questions all visitors together may ask in a day
     "ALLOWED_ORIGINS": "https://thepeacepapers.one,https://www.thepeacepapers.one",  // the only pages that may ask
-    "FEEDBACK": "off",              // off: nothing kept. counts: a line of numbers a day, no words. on: the counts and the visitor's switch
+    "FEEDBACK": "on",               // off: nothing kept. counts: a line of numbers a day, no words. on: the counts and the visitor's switch
     "KEEP_DAYS": "90"               // how long a kept exchange is held before it is deleted (the page says the same number)
     // The slip book's passphrase is NOT here: it is a secret named SLIP_PASSPHRASE, added in the Cloudflare dashboard.
   }

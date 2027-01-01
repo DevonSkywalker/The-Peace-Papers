@@ -29,18 +29,19 @@ The Claude API key is a secret named `ANTHROPIC_API_KEY`. It is added in the Clo
 - Sends the page the passages it used, then the answer while it is written. Claude's thinking is never passed on.
 - Says so at once, without asking Claude, when the papers hold nothing on a question.
 - Caps use: per visitor by the minute and by the day, and for all visitors together by the day.
-- Three more addresses belong to the switch and the slip book, set out below: `/api/feedback`, `/slips` and `/api/slips`. While `FEEDBACK` is `off` they keep nothing and show nothing.
+- Three more addresses belong to the switch and the slip book, set out below: `/api/feedback`, `/slips` and `/api/slips`. They keep nothing and show nothing while `FEEDBACK` is `off` or no passphrase is set.
 
 ## What the server keeps
 
-As it is set now (`FEEDBACK` is `off`): no questions, no answers and no logs. The only thing kept is today's count of questions: one number for everyone, and one for each visitor against a scrambled form of their address. The scramble uses a random value that is made new each day, and everything from the day before is deleted at the first question of a new day (UTC).
+The server writes no logs. For the caps it keeps today's count of questions: one number for everyone, and one for each visitor against a scrambled form of their address. The scramble uses a random value that is made new each day, and everything from the day before is deleted at the first question of a new day (UTC).
 
-The setting `FEEDBACK` can change that. It is not changed before the page says so to visitors: the version of `ask.html` with the switch asks the server what it is set to and says what the website keeps accordingly. The settings are:
+What else is kept depends on the setting `FEEDBACK`, which is now `on`. The page asks the server what it is set to and tells visitors what the website keeps accordingly. The settings are:
 
+- `off`: nothing else.
 - `counts`: after each answer a script marks the slips it can see (a quotation that is not word for word, a number that was not given, and the like), and the server keeps how many answers showed each mark that day. Numbers only: no words, and nothing about who asked.
 - `on`: the counts, and a switch on the page, off each time the page opens. A visitor who turns it on has their questions and the guide's answers kept for `KEEP_DAYS` days, so that mistakes can be read and mended. Kept with them: the names of the passages the guide was given, the marks, the minute, the date of the wording of the switch they were shown, and a scrambled form of a random token made in the visitor's browser, so that "Delete what I sent" can find what that browser sent. Never kept: the visitor's address, or any exchange in which the guide gave a helpline.
 
-What is kept can be read in one place, the slip book: a page at `/slips` on the server's own address, behind a passphrase. The passphrase is a secret named `SLIP_PASSPHRASE`, added in the Cloudflare dashboard like the key and never written in this repository. Until it is set, with twelve characters or more, the switch is not offered and nothing is kept. `src/feedback.js` says exactly what is kept and for how long.
+What is kept can be read in one place, the slip book: a page at `/slips` on the server's own address, behind a passphrase. The passphrase is a secret named `SLIP_PASSPHRASE`, added in the Cloudflare dashboard like the key and never written in this repository. Until it is set, with twelve characters or more, the switch is not offered and no exchange is kept (the counts are). `src/feedback.js` says exactly what is kept and for how long.
 
 A question is sent to Anthropic, the company that makes Claude, to write the answer. For the model used here Anthropic keeps prompts and answers for 30 days for safety checks and then deletes them, except what its safety systems flag or the law requires it to keep:
 https://support.claude.com/articles/15425996-data-retention-practices-for-covered-models/
@@ -58,7 +59,7 @@ These are in `wrangler.jsonc`, under `vars`. Change one, push, and Cloudflare de
 | `PER_DAY` | `10` | Questions one visitor may ask in a day. |
 | `ALL_PER_DAY` | `30` | Questions all visitors together may ask in a day. |
 | `ALLOWED_ORIGINS` | the website's two addresses | The only pages that may ask. |
-| `FEEDBACK` | `off` | What the server keeps: `off` nothing, `counts` a line of numbers a day, `on` the counts and the visitor's switch. |
+| `FEEDBACK` | `on` | What the server keeps: `off` nothing, `counts` a line of numbers a day, `on` the counts and the visitor's switch. |
 | `KEEP_DAYS` | `90` | How long a kept exchange is held before it is deleted. The page says the same number. |
 
 The monthly spend limit in the Claude Console is the hard stop on cost. These caps keep one busy day from using the month up.

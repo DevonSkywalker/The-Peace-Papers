@@ -59,6 +59,34 @@ h1{margin:0 0 14px;font:700 clamp(40px,11.5vw,62px)/1.02 var(--display);letter-s
 .btn:disabled{opacity:.55;cursor:default;box-shadow:none}
 .btn.quiet{background:transparent;color:var(--soft);box-shadow:inset 0 0 0 1px rgba(255,255,255,.24)}
 .status{flex:1 1 180px;min-width:0;margin:0;color:var(--muted);font-size:13.5px;line-height:1.45}
+.share{margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,.08)}
+.share-top{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.share-top label{margin:0;font:600 15.5px/1.3 var(--display);letter-spacing:.01em;color:var(--text);cursor:pointer}
+.switch{position:relative;flex:none;width:58px;height:44px}
+.switch input{position:absolute;inset:0;z-index:1;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.switch i{position:absolute;left:3px;right:3px;top:7px;height:30px;border-radius:999px;background:#262C3D;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22);transition:background .15s}
+.switch i::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:var(--soft);transition:transform .15s,background .15s}
+.switch input:checked+i{background:linear-gradient(180deg,#7C60FF,var(--accent));box-shadow:0 0 18px rgba(106,76,240,.55)}
+.switch input:checked+i::after{transform:translateX(22px);background:#fff}
+.switch input:focus-visible+i{outline:2px solid var(--accent-soft);outline-offset:3px}
+.share p{margin:6px 0 0;color:var(--muted);font-size:13.5px;line-height:1.5}
+.share .state{font-weight:600;color:var(--soft)}
+.share .state.on{color:var(--accent-soft)}
+.share.only-delete .share-top,.share.only-delete #share-text{display:none}
+.linkish{appearance:none;border:0;background:none;margin:0;padding:0;min-height:44px;font:inherit;font-size:13.5px;color:var(--accent-soft);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.linkish:disabled{opacity:.55;cursor:default}
+.forgot{display:block;color:var(--soft);font-size:13.5px}
+.forgot:empty{display:none}
+.kept{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:14px 0 0;padding-top:10px;border-top:1px solid rgba(255,255,255,.08);color:var(--muted);font-size:13.5px}
+.kept input{flex:1 1 190px;min-width:0;min-height:44px;background:#0C101B;color:var(--text);border:1px solid rgba(201,184,255,.24);border-radius:12px;padding:0 12px;font:15px var(--body)}
+.kept input:focus{outline:none;border-color:var(--accent-soft)}
+.kept .thanks{color:var(--accent-soft)}
+.btn.small{min-height:44px;padding:0 20px;font-size:14.5px}
+.full{border-radius:14px;background:#0C101B}
+.full summary{padding:12px 14px;cursor:pointer;color:var(--soft);font-weight:600}
+.full div{display:grid;gap:10px;padding:2px 14px 14px}
+.foot .full p{max-width:none}
+.full b{color:var(--soft);font-weight:600}
 
 .thread{display:grid;gap:18px;margin:22px 0 0}
 .thread:empty{display:none}
@@ -126,6 +154,15 @@ h1{margin:0 0 14px;font:700 clamp(40px,11.5vw,62px)/1.02 var(--display);letter-s
       <button class="btn quiet" id="stop" type="button" hidden>Stop</button>
       <p class="status" id="status" role="status"></p>
     </div>
+    <div class="share" id="share" hidden>
+      <div class="share-top">
+        <label for="share-on">Keep my questions to help improve the guide</label>
+        <span class="switch"><input type="checkbox" id="share-on" role="switch" aria-describedby="share-text"><i aria-hidden="true"></i></span>
+      </div>
+      <p id="share-text"><span class="state" id="share-state">Off.</span> With this on, this website keeps your questions and the guide’s answers for <span class="keep-days">90</span> days, to find and mend the guide’s mistakes. Devon Summerhayes, the author, reads them and may give copies to Claude for that work. You can turn it off, or delete what you sent from this website, at any time. Write nothing private. Only for people aged 18 or over. <a href="#keeps-full" id="more-keeps">What is kept, in full</a></p>
+      <button class="linkish" id="forget" type="button" hidden>Delete what I sent</button>
+      <span class="forgot" id="forgot" role="status"></span>
+    </div>
   </form>
   <noscript><p class="note">This page needs JavaScript to ask a question. The papers themselves are on <a href="./#essays">the home page</a>.</p></noscript>
 </section>
@@ -142,7 +179,20 @@ h1{margin:0 0 14px;font:700 clamp(40px,11.5vw,62px)/1.02 var(--display);letter-s
 <footer class="foot">
   <p><strong>The guide can be wrong.</strong> The papers are the source. Open the section it names and check.</p>
   <p><strong>It is not a health service</strong> and gives no medical advice. If a life is at risk, call 999. For urgent mental health help in the UK, call 111 and choose the mental health option, or call Samaritans on 116 123.</p>
-  <p><strong>What happens to your question.</strong> It is sent to Anthropic, the company that makes Claude, to write the answer. Anthropic keeps it for 30 days for safety checks, then deletes it unless its safety systems flagged it or the law requires otherwise. This website keeps no questions and no answers. <a href="https://support.claude.com/articles/15425996-data-retention-practices-for-covered-models/">Anthropic's page on what it keeps</a></p>
+  <p><strong>What happens to your question.</strong> It is sent to Anthropic, the company that makes Claude, to write the answer. Anthropic keeps it for 30 days for safety checks, then deletes it unless its safety systems flagged it or the law requires otherwise. <span id="keeps-off">This website keeps no questions and no answers.</span><span id="keeps-counts" hidden>This website keeps no questions and no answers. Each day it counts the mistakes a script can spot in the guide’s answers, as numbers with no words.</span><span id="keeps-on" hidden>This website keeps no questions and no answers unless you turn on “Keep my questions to help improve the guide”. Each day it counts the mistakes a script can spot in the guide’s answers, as numbers with no words.</span> <a href="https://support.claude.com/articles/15425996-data-retention-practices-for-covered-models/">Anthropic's page on what it keeps</a></p>
+  <details class="full" id="keeps-full" hidden>
+    <summary>What this website keeps, in full</summary>
+    <div>
+      <p><b>Who keeps it.</b> Devon Summerhayes, the author of the papers and of this website. The <a href="./#about">About section</a> says how to reach him.</p>
+      <p><b>What, and why.</b> Only if you turn the switch on: your questions, the guide’s answers, the names of the passages the guide was given, the time, and a line you may add with “This answer was wrong”. They are used for one thing: to find and mend the guide’s mistakes. Nothing is kept of an exchange in which the guide gives a helpline.</p>
+      <p><b>On what ground.</b> Your consent, given by turning the switch on. Leaving it off changes nothing about the answers you get.</p>
+      <p><b>Who else handles it.</b> Cloudflare stores it, as the company that runs the guide’s server. The author may give copies to Claude, Anthropic’s AI model, to help find the mistakes. Both companies may handle it outside the United Kingdom, including in the United States.</p>
+      <p><b>How long.</b> <span class="keep-days">90</span> days on this website. Then it is deleted. A copy given to Claude stays in the author’s own Claude account until he deletes it.</p>
+      <p><b>In your browser.</b> When you turn the switch on, your browser keeps one random code, so that “Delete what I sent” can find what you sent. Deleting removes the code too.</p>
+      <p><b>Your choices.</b> Turn the switch off at any time. “Delete what I sent” removes what this browser sent to this website. For a copy already given to Claude, ask the author. You can also ask him to show or correct what is kept from you, and you can complain to the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner’s Office</a>.</p>
+      <p><b>Numbers.</b> For every answer, with the switch on or off, a script looks for mistakes it can spot, such as a quotation that is not word for word. The website keeps how many it saw each day, as numbers, with no words and nothing about who asked.</p>
+    </div>
+  </details>
   <p><a href="./#essays">Read the papers</a></p>
 </footer>
 
@@ -151,6 +201,9 @@ h1{margin:0 0 14px;font:700 clamp(40px,11.5vw,62px)/1.02 var(--display);letter-s
 <script type="module">
 /* The page asks the guide's server, which finds the passages, asks Claude and sends the answer back as it is written.
    The server's code is in guide-server/ in the website's repository. Nothing typed here is kept by the page. */
+/* What the website keeps is the visitor's choice, made with the switch under the question box (off each time the page
+   opens). With it on, the server keeps that visitor's questions and the guide's answers; guide-server/src/feedback.js
+   says exactly what. So that "Delete what I sent" can find them, the browser keeps one random token, made here. */
 const API = "https://ask-the-papers.devon-summerhayes.workers.dev/api/ask";
 const HOME = "https://thepeacepapers.one/";
 const STARTERS = ["What is the witness?", "What are the two halves of peace?", "Is any of this proven?",
@@ -174,6 +227,17 @@ const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 
 let ctl = null;
+const FEEDBACK = API.replace(/\/api\/ask$/, "/api/feedback");
+const WORDS = "2027-01-01";   /* the date of the wording shown at the switch */
+const memory = {
+  get() { try { return localStorage.getItem("ask.token") || ""; } catch (e) { return ""; } },
+  set(v) { try { localStorage.setItem("ask.token", v); } catch (e) { /* then it lasts for this visit only */ } },
+  drop() { try { localStorage.removeItem("ask.token"); } catch (e) { /* nothing to drop */ } }
+};
+let token = memory.get(); if (!/^[0-9a-f]{32}$/.test(token)) token = "";
+let offered = false;
+const sharing = () => offered && $("share-on").checked && !!token;
+const send = body => fetch(FEEDBACK, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 const turns = [];                              /* one per question: { q, a, p: the passages the server used, note } */
 
 function setStatus(text) { $("status").textContent = text; }
@@ -233,6 +297,27 @@ function showSources(card, title, numbers, turn) {
   card.append(from);
 }
 
+/* Under an answer that was kept: a line that says so, and a way to say that the answer was wrong. */
+function keptLine(card, turn) {
+  const line = el("div", "kept"); line.append(el("span", null, "Kept to help improve the guide."));
+  const wrong = el("button", "linkish", "This answer was wrong"); wrong.type = "button";
+  wrong.addEventListener("click", () => {
+    wrong.remove();
+    const box = el("input"); box.type = "text"; box.maxLength = 300; box.placeholder = "What was wrong? (optional)"; box.setAttribute("aria-label", "What was wrong with this answer");
+    const go = el("button", "btn quiet small", "Send"); go.type = "button"; const said = el("span");
+    go.addEventListener("click", async () => {
+      go.disabled = true; said.textContent = "";
+      try {
+        const res = await send({ id: token, k: turn.kept, note: box.value.replace(/\s+/g, " ").trim().slice(0, 300) });
+        if (!res.ok) throw new Error("not sent");
+        box.remove(); go.remove(); said.className = "thanks"; said.textContent = "Thank you. Your note is kept with this answer.";
+      } catch (e) { go.disabled = false; said.textContent = "That could not be sent just now."; }
+    });
+    line.append(box, go, said); box.focus();
+  });
+  line.append(wrong); card.append(line);
+}
+
 function drawCard(turn) {
   const card = el("article", "turn"); card.append(el("h2", null, turn.q));
   const answer = el("p", "answer"); card.append(answer); $("thread").prepend(card);
@@ -249,6 +334,7 @@ function finish(view, turn) {
     else if (turn.note) note(COPY.interrupted);
     if (cited.length) showSources(card, "From the papers", cited, turn);
     else { if (turn.note !== "stopped") note("No passage was cited in this answer."); showSources(card, "What the search found", [1, 2, 3], turn); }
+    if (turn.kept) keptLine(card, turn);
   } else {
     answer.remove();
     if (turn.note === "none") note("The search found nothing in the papers for that. Try other words.");
@@ -281,7 +367,7 @@ async function ask(text) {
   view.answer.classList.add("waiting"); view.answer.textContent = "Reading the passages…";
   let ended = false;
   try {
-    const res = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: q, earlier }), signal: ctl.signal });
+    const res = await fetch(API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: q, earlier, ...(sharing() ? { share: true, id: token, words: WORDS } : {}) }), signal: ctl.signal });
     const kind = res.headers.get("content-type") || "";
     if (/application\/json/i.test(kind)) {
       const said = await res.json();
@@ -292,7 +378,7 @@ async function ask(text) {
       await readLines(res, o => {
         if (Array.isArray(o.p)) turn.p = passages(o.p);
         else if (typeof o.t === "string") { turn.a += o.t; view.answer.classList.remove("waiting"); view.answer.textContent = turn.a; }
-        else if (o.done === true) { ended = true; if (o.stop === "max_tokens") turn.note = "cut"; }
+        else if (o.done === true) { ended = true; if (o.stop === "max_tokens") turn.note = "cut"; if (typeof o.kept === "string") turn.kept = o.kept; }
         else if (typeof o.error === "string") { ended = true; turn.note = o.error; }
       });
       if (!ended) turn.note = "interrupted";
@@ -312,6 +398,31 @@ $("ask-form").addEventListener("submit", e => { e.preventDefault(); ask($("quest
 $("question").addEventListener("keydown", e => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); ask($("question").value); } });
 $("stop").addEventListener("click", () => { if (ctl) ctl.abort(); });
 
+/* The switch. Turning it on makes the token, if this browser has none yet. Turning it off stops the keeping from the next question on. */
+function showState() {
+  const on = $("share-on").checked;
+  $("share-state").textContent = on ? "On." : "Off."; $("share-state").className = on ? "state on" : "state";
+  $("forget").hidden = !token;
+}
+$("share-on").addEventListener("change", () => {
+  if ($("share-on").checked && !token) { token = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, "0")).join(""); memory.set(token); }
+  $("forgot").textContent = ""; showState();
+});
+$("more-keeps").addEventListener("click", e => { e.preventDefault(); $("keeps-full").open = true; $("keeps-full").scrollIntoView({ block: "start" }); });
+$("forget").addEventListener("click", async () => {
+  $("forget").disabled = true;
+  try {
+    const res = await send({ id: token, forget: true });
+    if (!res.ok) throw new Error("not deleted");
+    memory.drop(); token = ""; $("share-on").checked = false; showState();
+    for (const line of document.querySelectorAll(".kept")) line.remove();
+    for (const t of turns) delete t.kept;
+    if (!offered) $("share").hidden = true;
+    $("forgot").textContent = "Deleted. This website now keeps nothing that this browser sent.";
+  } catch (e) { $("forgot").textContent = "That could not be deleted just now. Try again in a minute."; }
+  $("forget").disabled = false;
+});
+
 /* A link on this website may carry a question, as ask.html?q=..., so that a reader who comes from one of the papers finds
    it named in the box. The question is only placed in the box: nothing is sent until the reader presses Ask. */
 try {
@@ -323,7 +434,17 @@ try {
 } catch (e) { /* an address that cannot be read changes nothing */ }
 
 /* Is the guide on? Asked once, when the page opens. The question box works either way: if the guide is off, the search still answers. */
-fetch(API).then(r => r.json()).then(s => { if (!s || s.guide !== "on") setStatus("The guide is not connected just now. The search still works."); })
+fetch(API).then(r => r.json()).then(s => {
+  if (!s || s.guide !== "on") setStatus("The guide is not connected just now. The search still works.");
+  /* What the page says the website keeps follows what the server says it is set to keep. */
+  const mode = s && (s.feedback === "on" || s.feedback === "counts") ? s.feedback : "off";
+  offered = mode === "on";
+  for (const m of ["off", "counts", "on"]) $("keeps-" + m).hidden = m !== mode;
+  $("keeps-full").hidden = mode !== "on";
+  if (s && Number.isInteger(s.keep_days)) for (const n of document.querySelectorAll(".keep-days")) n.textContent = String(s.keep_days);
+  /* A browser that sent something earlier can always delete it, even if the switch is no longer offered. */
+  if (offered || token) { $("share").hidden = false; $("share").classList.toggle("only-delete", !offered); showState(); }
+})
   .catch(() => setStatus("The guide cannot be reached just now."));
 </script>
 </body>
