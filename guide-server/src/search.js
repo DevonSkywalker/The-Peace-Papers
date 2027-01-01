@@ -194,12 +194,17 @@ export function find(question, data, index, options = {}) {
 
   Each entry is known by its heading in the list. Beside it: how its term is recognised in a text, and whether the term
   is also an ordinary word (then one passing use is not enough to bring its entry in).
+
+  Since 31 December 2026 (slips found by the checks: "the stance", "the I" and "the negative pole" used with no
+  explanation): the entry "Transjection", which says whose stance the stance is, also goes with a passage that speaks of
+  "the stance"; "The I" goes on one use; and the entries for I1 and I2 are also known by "felt perspective",
+  "understanding perspective" and "negative pole" or "positive pole".
 */
 const TERMS = {
-  'π': ['π', '', 0], 'The I': ['\\bthe I\\b', '', 1],
-  'I1, the felt perspective': ['\\bI1\\b', '', 0], 'I2, the understanding perspective': ['\\bI2\\b', '', 0], 'I3, the witness\'s eye': ['\\bI3\\b|\\bwitness', 'i', 0],
+  'π': ['π', '', 0], 'The I': ['\\bthe I\\b', '', 0],
+  'I1, the felt perspective': ['\\bI1\\b|\\b[Ff]elt perspective\\b|\\b(?:negative|positive) pole\\b', '', 0], 'I2, the understanding perspective': ['\\bI2\\b|\\b[Uu]nderstanding perspective\\b', '', 0], 'I3, the witness\'s eye': ['\\bI3\\b|\\bwitness', 'i', 0],
   'The singularity of consciousness': ['singularity of consciousness', 'i', 0], 'Compassion': ['\\bcompassion', 'i', 1],
-  'Transjection': ['\\btransject', 'i', 0], 'Hypertransjective': ['\\bhypertransject', 'i', 0], 'A unividual': ['\\bunividuals?\\b', 'i', 0],
+  'Transjection': ['\\btransject|\\bthe stance\\b|\\bwitness(?:’|\')s stance\\b', 'i', 0], 'Hypertransjective': ['\\bhypertransject', 'i', 0], 'A unividual': ['\\bunividuals?\\b', 'i', 0],
   'Transpsychism': ['\\btranspsych', 'i', 0], 'The hyperverse': ['\\bhypervers', 'i', 0], 'The ego and the superego': ['\\begos?\\b|\\bsuperegos?\\b', 'i', 0],
   'The primal': ['\\bprimal\\b', 'i', 0], 'Egomorphism': ['\\begomorph', 'i', 0], 'Primorphism': ['\\bprimorph', 'i', 0],
   'The social superego': ['\\bsocial superego', 'i', 0], 'A hat': ['\\bhats?\\b', 'i', 0], 'Cyclic reinforcement': ['\\bcyclic reinforcement|\\bthe loop\\b', 'i', 0],
