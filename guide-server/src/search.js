@@ -21,6 +21,7 @@ const ALSO = {
   spiritual: ['witness', 'awakening', 'faith'], soul: ['witness', 'consciousness'], spirit: ['witness', 'primal'],
   superstitious: ['superstition'], luck: ['superstition'], lucky: ['superstition', 'luck'], unlucky: ['superstition', 'luck'], omen: ['superstition', 'luck'],
   jinx: ['superstition', 'luck'], curse: ['superstition', 'luck'], curs: ['superstition', 'luck'], magic: ['superstition', 'magical'],
+  broken: ['wholeness', 'whole', 'disowned'], shatter: ['wholeness', 'whole', 'disowned'], fragment: ['wholeness', 'whole', 'disowned'], incomplete: ['wholeness', 'whole'], whole: ['wholeness'], heal: ['wholeness', 'whole'],
   ai: ['artificial', 'intelligence', 'machine', 'system'], robot: ['artificial', 'machine'], chatbot: ['artificial', 'machine', 'system'],
   meditation: ['centring', 'practice', 'minute', 'decentering'], mindfulness: ['decentering', 'centring', 'practice'],
   war: ['conflict', 'group', 'peace'], violence: ['harm', 'aggression', 'conflict'], enemy: ['outgroup', 'group', 'licensed', 'target'],
